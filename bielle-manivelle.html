@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur bielle-manivelle</title>
+<meta name="description" content="Schéma cinématique, vue 3D, loi entrée-sortie, liaisons et mobilité. — SI LAB, Pr. RAHHOU AYOUB">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="favicon.png">
+<style>
+:root{
+  --bg:#ffffff; --panel:#ffffff; --ink:#1a1d21; --muted:#5f6873; --line:#d8dce2; --grid:#eceef2;
+  --paper:#ffffff; --soft:#f3f5f8; --accent:#2f6fec; --warn:#c2410c; --hl:#fff4d6;
+  --c0:#7a828d; --c1:#2f6fec; --c2:#0f9d6b; --c3:#e08600; --steel:#a9b0ba;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1216; --panel:#171b21; --ink:#e7eaee; --muted:#9aa3ad; --line:#2a3038; --grid:#232931;
+    --paper:#12161b; --soft:#1d2229; --accent:#5b8ff9; --warn:#fb923c; --hl:#3a3320;
+    --c0:#8a939e; --c1:#5b8ff9; --c2:#2fbf89; --c3:#f0a020; --steel:#8d96a1;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1216; --panel:#171b21; --ink:#e7eaee; --muted:#9aa3ad; --line:#2a3038; --grid:#232931;
+  --paper:#12161b; --soft:#1d2229; --accent:#5b8ff9; --warn:#fb923c; --hl:#3a3320;
+  --c0:#8a939e; --c1:#5b8ff9; --c2:#2fbf89; --c3:#f0a020; --steel:#8d96a1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.ver{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.wrap{display:grid;grid-template-columns:278px minmax(0,1fr);gap:14px;padding:14px}
+aside{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px;align-self:start}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:13.5px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.h2row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.h2row h2{margin:0}
+canvas{display:block;width:100%;border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+/* tout tient sur un écran : vues (58 %) + courbe (42 %) */
+:root{--avail:calc(100vh - 236px)}
+.views{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.views canvas.view{height:max(250px, calc(var(--avail) * 0.58))}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px}
+#plot{height:max(180px, calc(var(--avail) * 0.42))}
+.h2row .legend{margin:0}
+.views .card:fullscreen{border-radius:0;padding:16px 20px;overflow:auto}
+.views .card:fullscreen canvas.view{height:calc(100vh - 80px)}
+.folds{display:flex;flex-direction:column;gap:10px}
+.foldbar{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.foldbar span{margin-right:auto;font-weight:600}
+details.fold{padding:0}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:600;font-size:15px;user-select:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"\25B8";color:var(--muted);transition:transform .15s}
+details.fold[open]>summary::before{transform:rotate(90deg)}
+details.fold>summary:hover{color:var(--accent)}
+details.fold>summary .tag{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--accent);border:1px solid var(--line);border-radius:20px;padding:2px 10px}
+details.fold>summary .tag::after{content:"Afficher"}
+details.fold[open]>summary .tag::after{content:"Masquer"}
+details.fold>.body{padding:0 16px 16px}
+aside details.fold>summary{font-size:14.5px;padding:11px 14px;gap:8px;white-space:nowrap}
+aside details.fold>summary .tag{font-size:11.5px;padding:1px 7px}
+aside details.fold>.body{padding:0 14px 12px}
+#v3d{cursor:grab;touch-action:none}
+#v3d:active{cursor:grabbing}
+/* vue 3D : la carte graphique dessine dessous (WebGL), étiquettes et trièdre dessus */
+.v3dwrap{position:relative}
+.v3dwrap canvas.gl{position:absolute;left:0;top:0;width:100%;height:100%}
+.v3dwrap #v3d{position:relative;background:transparent;border-color:transparent}
+.v3dwrap.nogl #v3d{background:var(--paper);border-color:var(--line)}
+#plot{cursor:crosshair}
+.field{margin:10px 0}
+.lab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.lab input[type=number]{width:72px}
+.lab #nTh{width:96px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=number],input[type=text],select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px 7px}
+button{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.sm{padding:3px 9px;font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;gap:6px;align-items:center;margin-top:8px;color:var(--muted)}
+.hint{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.warn{color:var(--warn);font-size:13px;margin:8px 0 0}
+.live{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0}
+.live dt{color:var(--muted)}
+.live dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.rl{display:block;font-size:12.5px;color:var(--muted)}
+.rv{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.rs{font-size:13px;color:var(--muted)}
+.theory p{margin:6px 0}
+.theory ul{margin:4px 0;padding-left:18px}
+.theory li{margin:3px 0}
+.eq{font-family:"Cambria Math","Cambria","Times New Roman",serif;font-size:16px;line-height:2.1;padding:3px 12px;background:var(--soft);border-left:3px solid var(--accent);border-radius:4px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+.eq.key{border-left-color:var(--c3);font-size:17.5px}
+.v{position:relative;display:inline-block;font-style:italic}
+.v::after{content:"\2192";position:absolute;left:50%;top:-.95em;transform:translateX(-50%);font-size:.72em;font-style:normal}
+.sq .rad{border-top:1.2px solid currentColor;padding:0 3px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+.tl td,.tl th{text-align:left}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+svg text{fill:var(--ink);font:12.5px system-ui,"Segoe UI",sans-serif}
+.watermark{position:fixed;left:18px;bottom:16px;z-index:5;pointer-events:none;user-select:none;font:italic 700 26px Georgia,"Times New Roman",serif;letter-spacing:.06em;color:var(--ink);opacity:.18}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:4px 16px 20px}
+/* entrée par le piston : mécanisme vertical, vues plus hautes */
+body.moteur .views .card:not(:fullscreen) canvas.view{height:max(340px, calc(var(--avail) * 0.68))}
+body.moteur #plot{height:max(190px, calc(var(--avail) * 0.32))}
+@media (max-width:1150px){.grid2,.views,.row2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)} aside{position:static} header{padding:12px 16px}}
+</style>
+<style id="epx-theme">
+:root{--bg:#F0F4F8!important;--panel:#fff!important;--paper:#fff!important;--ink:#061D37!important;--muted:#56667A!important;--line:#DCE5EE!important;--soft:#F3F7FA!important;--accent:#0874BF!important;--hl:#E6F5FD!important}
+body{background:var(--bg)!important}
+body>header{background-color:#fff!important;border-bottom:1px solid #E5ECF3}
+h1,h2,details.fold>summary,.card>details>summary{font-family:Bahnschrift,"Barlow Semi Condensed","DIN Alternate",system-ui,sans-serif!important;font-weight:600!important}
+html{color-scheme:light}
+body>header h1{font-size:21px;line-height:27px}  /* même hauteur qu'avant : tout tient sur un écran */
+h2{font-size:17px!important;line-height:1.27}
+details.fold>summary,.card>details>summary{font-size:16.5px!important}
+aside details.fold>summary{font-size:15px!important}
+.card,#cycle{background:#fff;border:0!important;border-radius:14px!important;box-shadow:0 1px 2px #061D3714,0 8px 22px -14px #061D3740}
+.card:fullscreen{border-radius:0!important}
+.wrap>aside{padding-left:4px;padding-right:4px;margin-left:-4px;margin-right:-4px}
+canvas{border:0!important;border-radius:10px}
+button{background:#fff;border-radius:8px;font-weight:600}
+button:hover{border-color:#061D37}
+button.primary,button.main,#bGo{background:#061D37;border-color:#061D37;color:#fff}
+button.primary:hover,button.main:hover,#bGo:hover{background:#0B2D52}
+button.hide,details.fold>summary .tag{border:0!important;background:none!important;color:#0874BF!important;font:600 12.5px system-ui,"Segoe UI",sans-serif!important;padding:2px 0!important}
+aside details.fold>summary .tag{font-size:11.5px!important}
+button.hide:hover{text-decoration:underline}
+select,input[type=number],input[type=text]{border-radius:8px}
+:focus-visible{outline:2px solid #0FAFF1;outline-offset:2px}
+/* pages SysML (lave-linge, trottinette) */
+#guide{border-color:#BFE3F5!important;border-radius:14px!important}
+#gdots i{background:#BFE3F5}#gdots i.on{background:#0874BF}
+/* téléphone : le titre à côté du logo, le sous-titre et les formules en dessous */
+@media (max-width:700px){
+body>header{flex:none;flex-wrap:wrap;gap:5px 10px;padding:12px 14px 9px}
+body>header h1{flex:1 1 0;min-width:0;font-size:18px;line-height:22px}
+body>header .sub1{flex:1 0 100%;font-size:12.5px;line-height:1.35}
+body>header .sub1:empty{display:none}
+body>header .tfh,body>header .f{flex:0 1 auto;max-width:100%;margin-left:0;overflow-x:auto;white-space:nowrap}
+body>header .tfh{font-size:14px}
+body>header .obj{flex:1 0 100%;flex-wrap:wrap;margin-left:0}
+body>header .obj .seg{width:auto;flex:1 1 260px}
+}
+</style>
+<style id="simnav-style">
+.simnav{display:flex;align-items:center;gap:3px}
+.simnav a{padding:6px 11px;border-radius:8px;color:#56667A;font:600 13px/1 system-ui,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.simnav a:hover{background:#F0F4F8;color:#061D37}
+.simnav a[aria-current]{background:#E6F5FD;color:#0874BF}
+.simnav a:focus-visible{outline:2px solid #0FAFF1;outline-offset:1px}
+@media print{.simnav{display:none!important}}
+body>header .simnav{margin-left:auto}
+@media (max-width:1000px){body>header{flex-wrap:wrap}body>header .simnav{flex:1 0 100%;margin-left:-8px;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Système bielle-manivelle</h1>
+<nav class="simnav" aria-label="Simulations"><a href="index.html">Liaisons mécaniques</a><a href="bielle-manivelle.html" aria-current="page">Bielle-manivelle</a><a href="bras-2-axes.html">Bras 2 axes</a><a href="angles-euler.html">Angles d'Euler</a><a href="sysml-studio.html">SysML Studio</a></nav></header>
+
+<div class="wrap">
+<aside>
+  <details class="card fold">
+    <summary>Paramètres géométriques<span class="tag"></span></summary>
+    <div class="body">
+    <div class="field">
+      <div class="lab"><span>R : manivelle OA</span><span><input type="number" id="nR" step="any"> mm</span></div>
+      <input type="range" id="rR" min="10" max="60" step="1">
+    </div>
+    <div class="field">
+      <div class="lab"><span>L : bielle AB</span><span><input type="number" id="nL" step="any"> mm</span></div>
+      <input type="range" id="rL" min="20" max="400" step="1">
+    </div>
+    <div class="field">
+      <div class="lab"><span>e : désaxage</span><span><input type="number" id="ne" step="any"> mm</span></div>
+      <input type="range" id="re" min="-60" max="60" step="1">
+    </div>
+    <div class="field">
+      <div class="lab"><span>N : rotation (calculs v, a)</span><span><input type="number" id="nN" step="any"> tr/min</span></div>
+    </div>
+    <p id="warn" class="warn" hidden></p>
+    </div>
+  </details>
+
+  <section class="card">
+    <h2>Animation</h2>
+    <div class="field">
+      <div class="lab"><span>Entrée du mouvement</span></div>
+      <select id="sIn" style="width:100%">
+        <option value="rot">Manivelle (compresseur, pompe)</option>
+        <option value="trans">Piston (moteur thermique)</option>
+      </select>
+      <p id="inNote" class="hint" hidden style="margin:6px 0 0;font-size:12px;color:var(--muted)">Le piston pousse la bielle et fait tourner la manivelle. Aux points morts (PMH, PMB), bielle et manivelle sont alignées : le piston ne peut plus faire tourner la manivelle, c'est le volant d'inertie qui fait passer ces positions.</p>
+    </div>
+    <div class="row">
+      <button id="bPlay" class="primary">▶ Lecture</button>
+      <button id="bM">−1°</button>
+      <button id="bP">+1°</button>
+    </div>
+    <div class="field">
+      <div class="lab"><span id="thLab">Angle α</span><span id="thVal" hidden></span><span id="thBox"><input type="number" id="nTh" step="any" aria-label="Angle α en degrés"> °</span></div>
+      <input type="range" id="rTh" min="0" max="360" step="0.5">
+    </div>
+    <div class="field">
+      <div class="lab"><span>Vitesse d'animation</span><span id="animVal"></span></div>
+      <input type="range" id="rAnim" min="1" max="60" step="1">
+    </div>
+  </section>
+
+</aside>
+
+<main>
+  <div class="views" id="views">
+    <section class="card">
+      <div class="h2row">
+        <h2>Schéma cinématique</h2>
+        <div class="legend">
+          <span><i style="background:var(--c0)"></i>0 bâti</span>
+          <span><i style="background:var(--c1)"></i>1 manivelle</span>
+          <span><i style="background:var(--c2)"></i>2 bielle</span>
+          <span><i style="background:var(--c3)"></i>3 piston</span>
+        </div>
+        <button class="sm fs" data-target="schema">⛶ Plein écran</button>
+      </div>
+      <canvas id="schema" class="view"></canvas>
+    </section>
+    <section class="card">
+      <div class="h2row">
+        <h2>Vue 3D</h2>
+        <div class="row"><button id="bFace" class="sm">Vue de face</button><button id="bIso" class="sm">Vue 3/4</button><button class="sm fs" data-target="v3d">⛶ Plein écran</button></div>
+      </div>
+      <div class="v3dwrap"><canvas id="v3dgl" class="gl" aria-hidden="true"></canvas><canvas id="v3d" class="view"></canvas></div>
+    </section>
+  </div>
+
+  <div class="row2">
+    <section class="card">
+      <div class="h2row">
+        <h2>Loi entrée-sortie (courbe)</h2>
+        <div class="row">
+          <label id="lApprox" class="chk" style="margin:0" title="Développement limité en λ, valable si e = 0"><input type="checkbox" id="cApprox" checked> Approximation</label>
+          <select id="sPlot">
+            <option value="d">Déplacement d(α) = x_PMH − x</option>
+            <option value="x">Position x(α) = OB</option>
+            <option value="v">Vitesse du piston v(α)</option>
+            <option value="a">Accélération du piston a(α)</option>
+            <option value="b">Angle de bielle β(α)</option>
+          </select>
+        </div>
+      </div>
+      <canvas id="plot" title="Cliquer pour placer le mécanisme à cet angle"></canvas>
+    </section>
+    <section class="card">
+      <h2>Valeurs instantanées</h2>
+      <dl class="live">
+        <dt id="ltTh">α (entrée)</dt><dd id="lvTh"></dd>
+        <dt id="ltX">x = OB (sortie)</dt><dd id="lvX"></dd>
+        <dt>d depuis PMH</dt><dd id="lvD"></dd>
+        <dt>β (bielle)</dt><dd id="lvB"></dd>
+        <dt>v piston</dt><dd id="lvV"></dd>
+        <dt>a piston</dt><dd id="lvA"></dd>
+        <dt>course c</dt><dd id="lvC"></dd>
+        <dt>λ = R/L</dt><dd id="lvL"></dd>
+      </dl>
+    </section>
+  </div>
+
+  <div class="folds">
+    <div class="foldbar"><span>Sections (cliquer pour afficher / masquer)</span><button id="bAll" class="sm">Tout afficher</button><button id="bNone" class="sm">Tout masquer</button></div>
+    <details class="card fold theory">
+      <summary>Paramétrage et loi entrée-sortie<span class="tag"></span></summary>
+      <div class="body">
+      <h3>Paramétrage</h3>
+      <ul>
+        <li><b>Bâti 0</b> : repère R₀ = (O, <span class="v">x</span>₀, <span class="v">y</span>₀, <span class="v">z</span>₀), <span class="v">x</span>₀ = axe du cylindre.</li>
+        <li><b>Manivelle 1</b> : R₁ = (O, <span class="v">x</span>₁, <span class="v">y</span>₁, <span class="v">z</span>₀), <span class="v">OA</span> = R·<span class="v">x</span>₁, α = (<span class="v">x</span>₀, <span class="v">x</span>₁) : <b>paramètre d'entrée</b>.</li>
+        <li><b>Bielle 2</b> : R₂ = (A, <span class="v">x</span>₂, <span class="v">y</span>₂, <span class="v">z</span>₀), <span class="v">AB</span> = L·<span class="v">x</span>₂, β = (<span class="v">x</span>₀, <span class="v">x</span>₂).</li>
+        <li><b>Piston 3</b> : <span class="v">OB</span> = x·<span class="v">x</span>₀ + e·<span class="v">y</span>₀, x : <b>paramètre de sortie</b>.</li>
+        <li>Rapport λ = R / L ; condition d'assemblage : L &gt; R + |e|.</li>
+      </ul>
+      <h3>Fermeture géométrique</h3>
+      <div class="eq"><span class="v">OA</span> + <span class="v">AB</span> + <span class="v">BO</span> = <span class="v">0</span></div>
+      <p>Projection sur <span class="v">x</span>₀ et <span class="v">y</span>₀ :</p>
+      <div class="eq">R cos α + L cos β − x = 0 &nbsp;&nbsp;&nbsp;(1)<br>R sin α + L sin β − e = 0 &nbsp;&nbsp;&nbsp;(2)</div>
+      <p>(2) donne sin β = (e − R sin α) / L. On élimine β avec cos²β + sin²β = 1 :</p>
+      <h3>Loi entrée-sortie</h3>
+      <div class="eq key"><i>x</i>(α) = R cos α + <span class="sq">√<span class="rad">L² − (R sin α − e)²</span></span></div>
+      <p>Sans désaxage (e = 0) :</p>
+      <div class="eq"><i>x</i>(α) = R cos α + <span class="sq">√<span class="rad">L² − R² sin²α</span></span></div>
+      <h3>Positions extrêmes et déplacement</h3>
+      <div class="eq">x<sub>PMH</sub> = <span class="sq">√<span class="rad">(L + R)² − e²</span></span> &nbsp;;&nbsp; x<sub>PMB</sub> = <span class="sq">√<span class="rad">(L − R)² − e²</span></span></div>
+      <div class="eq">course c = x<sub>PMH</sub> − x<sub>PMB</sub> &nbsp;(= 2R si e = 0) &nbsp;;&nbsp; <b>d(α) = x<sub>PMH</sub> − x(α)</b></div>
+      <h3>Vitesse et accélération (ω = α̇ = 2πN/60)</h3>
+      <div class="eq">v = ẋ = ω · dx/dα &nbsp;,&nbsp; dx/dα = −R sin α − R cos α (R sin α − e) / <span class="sq">√<span class="rad">L² − (R sin α − e)²</span></span></div>
+      <p>Approximation classique (e = 0, λ petit) :</p>
+      <div class="eq">x ≈ L + R cos α − (R² / 2L) sin²α<br>v ≈ −Rω (sin α + (λ/2) sin 2α) &nbsp;;&nbsp; a ≈ −Rω² (cos α + λ cos 2α)</div>
+      </div>
+    </details>
+    <details class="card fold">
+      <summary>Liaisons<span class="tag"></span></summary>
+      <div class="body">
+      <div class="scroll">
+      <table class="tl">
+        <thead><tr><th>Liaison</th><th>Solides</th><th>Nature</th><th>Caractéristique</th><th>Paramètre</th></tr></thead>
+        <tbody>
+          <tr><td>L01</td><td><span class="dot" style="background:var(--c0)"></span>0 – <span class="dot" style="background:var(--c1)"></span>1</td><td>Pivot</td><td>axe (O, <span class="v">z</span>₀)</td><td>α</td></tr>
+          <tr><td>L12</td><td><span class="dot" style="background:var(--c1)"></span>1 – <span class="dot" style="background:var(--c2)"></span>2</td><td>Pivot</td><td>axe (A, <span class="v">z</span>₀)</td><td>β − α</td></tr>
+          <tr><td>L23</td><td><span class="dot" style="background:var(--c2)"></span>2 – <span class="dot" style="background:var(--c3)"></span>3</td><td>Pivot</td><td>axe (B, <span class="v">z</span>₀)</td><td>β</td></tr>
+          <tr><td>L30</td><td><span class="dot" style="background:var(--c3)"></span>3 – <span class="dot" style="background:var(--c0)"></span>0</td><td>Glissière</td><td>direction <span class="v">x</span>₀</td><td>x</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <h3>Graphe des liaisons</h3>
+      <svg viewBox="0 0 360 215" width="100%" style="max-width:440px;display:block;margin:0 auto" role="img" aria-label="Graphe des liaisons">
+        <g stroke="var(--muted)" stroke-width="2" fill="none">
+          <line x1="110" y1="60" x2="250" y2="60"/>
+          <line x1="250" y1="60" x2="250" y2="165"/>
+          <line x1="250" y1="165" x2="110" y2="165"/>
+          <line x1="110" y1="165" x2="110" y2="60"/>
+        </g>
+        <text x="180" y="52" text-anchor="middle">Pivot (A, z₀)</text>
+        <text x="180" y="157" text-anchor="middle">Glissière (x₀)</text>
+        <text x="94" y="108" text-anchor="end">Pivot</text>
+        <text x="94" y="124" text-anchor="end">(O, z₀)</text>
+        <text x="266" y="108">Pivot</text>
+        <text x="266" y="124">(B, z₀)</text>
+        <circle cx="110" cy="60" r="19" style="fill:var(--c1)"/>
+        <circle cx="250" cy="60" r="19" style="fill:var(--c2)"/>
+        <circle cx="250" cy="165" r="19" style="fill:var(--c3)"/>
+        <circle cx="110" cy="165" r="19" style="fill:var(--c0)"/>
+        <g style="font-weight:700">
+          <text x="110" y="65" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">1</text>
+          <text x="250" y="65" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">2</text>
+          <text x="250" y="170" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">3</text>
+          <text x="110" y="170" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:15px">0</text>
+        </g>
+        <text x="110" y="28" text-anchor="middle">Manivelle</text>
+        <text x="250" y="28" text-anchor="middle">Bielle</text>
+        <text x="250" y="205" text-anchor="middle">Piston</text>
+        <text x="110" y="205" text-anchor="middle">Bâti</text>
+      </svg>
+      </div>
+    </details>
+    <details class="card fold">
+      <summary>Mobilité / hyperstatisme<span class="tag"></span></summary>
+      <div class="body">
+      <p>Une chaîne fermée (γ = 1), I<sub>c</sub> = 4 inconnues cinématiques, mobilité m = 1 (α pilote x).</p>
+      <ul>
+        <li><b>Modèle plan</b> : E<sub>c</sub> = 3, r<sub>c</sub> = I<sub>c</sub> − m = 3, h = E<sub>c</sub> − r<sub>c</sub> = <b>0</b> (isostatique).</li>
+        <li><b>Modèle spatial</b> : E<sub>c</sub> = 6, h = 6 − 3 = <b>3</b> (parallélisme des axes à garantir par la fabrication).</li>
+      </ul>
+      </div>
+    </details>
+    <details class="card fold">
+      <summary>Tableau de valeurs<span class="tag"></span></summary>
+      <div class="body">
+      <p class="hint" id="tblNote" style="margin:0 0 8px"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>α (°)</th><th>x (mm)</th><th>d (mm)</th><th>β (°)</th><th>v (m/s)</th><th>a (m/s²)</th></tr></thead>
+        <tbody id="tbl"></tbody>
+      </table>
+    </div>
+      </div>
+    </details>
+  </div>
+</main>
+</div>
+<footer>Système bielle-manivelle · Pr. RAHHOU AYOUB</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DEG = Math.PI / 180, TAU = 2 * Math.PI;
+const S = { R: 40, L: 120, e: 0, N: 3000, theta: 60 * DEG, playing: false, anim: 12, plot: 'd', approx: true, transp: false, inp: 'rot', u: 0 };
+let dirty = true, dirty3 = false;   // dirty : tout redessiner ; dirty3 : seulement la vue 3D (caméra)
+
+// ---------- Formatting ----------
+const FMT_FR = {};   // un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel
+function f(v, n = 2) {
+  if (Math.abs(v) < 0.5 * Math.pow(10, -n)) v = 0;
+  return (FMT_FR[n] = FMT_FR[n] || new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n })).format(v);
+}
+const fp = v => f(v, Number.isInteger(v) ? 0 : 2);
+const parseNum = s => parseFloat(String(s).replace(',', '.').trim());
+const mod = a => ((a % TAU) + TAU) % TAU;
+
+// ---------- Kinematics ----------
+function kin(th, p = S) {
+  const { R, L, e } = p;
+  const c = Math.cos(th), s = Math.sin(th);
+  const h = R * s - e;
+  const sq = Math.sqrt(Math.max(L * L - h * h, 1e-12));
+  const x = R * c + sq;
+  return {
+    x, sq, h, c, s,
+    beta: Math.atan2(-h, sq),          // sin β = (e − R sin α)/L
+    dx: -R * s - R * c * h / sq,       // dx/dα (mm/rad)
+    A: [R * c, R * s], B: [x, e]
+  };
+}
+const d2x = th => (kin(th + 1e-4).dx - kin(th - 1e-4).dx) / 2e-4;
+const xPMH = (p = S) => Math.sqrt((p.L + p.R) ** 2 - p.e ** 2);
+const xPMB = (p = S) => Math.sqrt((p.L - p.R) ** 2 - p.e ** 2);
+const omega = () => TAU * S.N / 60;
+
+// ---------- Entrée par le piston (moteur thermique) : loi inverse x → α ----------
+// αH, αB : angles du PMH (x maximal) et du PMB (x minimal) ; entre les deux, x(α) est monotone (une branche par sens de course)
+let deadMemo = { k: '', v: null };
+function deadAngles() {
+  const key = S.R + '|' + S.L + '|' + S.e;
+  if (deadMemo.k !== key) deadMemo = { k: key, v: deadAnglesCalc() };
+  return deadMemo.v;
+}
+function deadAnglesCalc() {
+  let iH = 0, iB = 0, xH = -Infinity, xB = Infinity;
+  for (let i = 0; i < 720; i++) { const x = kin(i / 720 * TAU).x; if (x > xH) { xH = x; iH = i; } if (x < xB) { xB = x; iB = i; } }
+  const refine = (i, sg) => { let a = (i - 1) / 720 * TAU, b = (i + 1) / 720 * TAU;
+    for (let k = 0; k < 40; k++) { const m1 = a + (b - a) / 3, m2 = b - (b - a) / 3; if (sg * kin(m1).x > sg * kin(m2).x) b = m2; else a = m1; } return mod((a + b) / 2); };
+  const tH = refine(iH, 1); let tB = refine(iB, -1); if (tB < tH) tB += TAU;
+  return { tH, tB };
+}
+function thetaFromPiston(u) {   // u : avancement de l'aller-retour (0 → 1) ; aller = descente PMH → PMB, retour = remontée
+  const { tH, tB } = deadAngles(), c = xPMH() - xPMB(), d = c * (1 - Math.cos(TAU * u)) / 2, x = xPMH() - d;
+  let a, b; if (mod1(u) < .5) { a = tH; b = tB; } else { a = tB; b = tH + TAU; }
+  const xa = kin(a).x;
+  for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if ((kin(m).x - x) * (xa - x) > 0) a = m; else b = m; }
+  return mod((a + b) / 2);
+}
+function pistonFromTheta(th) {  // inverse : avancement u correspondant à l'angle α
+  const { tH, tB } = deadAngles(), c = xPMH() - xPMB(), d = Math.min(c, Math.max(0, xPMH() - kin(th).x));
+  const w = Math.acos(1 - 2 * d / c) / TAU, t = mod(th - tH);
+  return t <= tB - tH ? w : 1 - w;
+}
+const mod1 = v => ((v % 1) + 1) % 1;
+const nearDead = th => { const { tH, tB } = deadAngles(); return Math.min(Math.abs(Math.sin((th - tH) / 2)), Math.abs(Math.sin((th - tB) / 2))) < Math.sin(5 * DEG); };
+
+function val(mode, th) {
+  const g = kin(th);
+  switch (mode) {
+    case 'x': return g.x;
+    case 'd': return xPMH() - g.x;
+    case 'v': return omega() * g.dx / 1000;
+    case 'a': return omega() ** 2 * d2x(th) / 1000;
+    case 'b': return g.beta / DEG;
+  }
+}
+function approx(mode, th) {
+  if (S.e !== 0) return null;
+  const { R, L } = S, lam = R / L, w = omega(), s = Math.sin(th);
+  switch (mode) {
+    case 'x': return L + R * Math.cos(th) - R * R * s * s / (2 * L);
+    case 'd': return R * (1 - Math.cos(th)) + R * R * s * s / (2 * L);
+    case 'v': return -R * w * (s + lam / 2 * Math.sin(2 * th)) / 1000;
+    case 'a': return -R * w * w * (Math.cos(th) + lam * Math.cos(2 * th)) / 1000;
+    case 'b': return -lam * s / DEG;
+  }
+}
+const UNITS = { x: 'x (mm)', d: 'd (mm)', v: 'v (m/s)', a: 'a (m/s²)', b: 'β (°)' };
+
+// ---------- Canvas helpers ----------
+let CC = null;
+function colors() {
+  if (CC) return CC;
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue(n).trim();
+  CC = {};
+  for (const k of ['ink', 'muted', 'line', 'grid', 'paper', 'accent', 'c0', 'c1', 'c2', 'c3', 'steel']) CC[k] = g('--' + k);
+  return CC;
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { CC = null; dirty = true; });
+
+function fit(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return null;
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, W, H };
+}
+function seg(ctx, a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+function arrowHead(ctx, tip, dir, size = 8) {
+  const l = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / l, uy = dir[1] / l;
+  ctx.beginPath();
+  ctx.moveTo(tip[0], tip[1]);
+  ctx.lineTo(tip[0] - ux * size - uy * size * 0.45, tip[1] - uy * size + ux * size * 0.45);
+  ctx.lineTo(tip[0] - ux * size + uy * size * 0.45, tip[1] - uy * size - ux * size * 0.45);
+  ctx.closePath(); ctx.fill();
+}
+function hatch(ctx, a, b, side, col) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+  const tx = dx / len, ty = dy / len, nx = -ty * side, ny = tx * side;
+  ctx.strokeStyle = col; ctx.lineWidth = 2; seg(ctx, a, b);
+  ctx.lineWidth = 1;
+  for (let s = 4; s < len; s += 7) {
+    const px = a[0] + tx * s, py = a[1] + ty * s;
+    seg(ctx, [px, py], [px + nx * 7 - tx * 5, py + ny * 7 - ty * 5]);
+  }
+}
+function label(ctx, txt, x, y, C, align = 'center', font = '600 13px system-ui, Segoe UI, sans-serif', color) {
+  ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4; ctx.strokeStyle = C.paper; ctx.lineJoin = 'round';
+  ctx.strokeText(txt, x, y);
+  ctx.fillStyle = color || C.ink; ctx.fillText(txt, x, y);
+}
+function badge(ctx, n, x, y, col) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(n, x, y + 0.5);
+}
+
+// ---------- Échelle des vues ----------
+// Le cadrage ne suit pas R : quand R varie, la manivelle change de taille et la bielle garde la sienne à l'écran.
+// vueR : rayon pour lequel les vues sont cadrées, le plus grand que le curseur permet (au-delà, valeur tapée : la vue recule).
+const R_MAX = 60;   // max du curseur R
+let vueR = 0, vueKey = '';
+const refR = () => Math.max(S.R, S.inp === 'trans' ? Math.min(R_MAX, (S.L - Math.abs(S.e)) / 2.5) : Math.min(R_MAX, S.L / 2, S.L - Math.abs(S.e)));   // 2,5 : voir motCheck
+function vueStep(dt) {
+  const t = refR(), key = [S.inp, S.L, S.e].join('|');
+  if (key === vueKey && vueR === t) return;
+  vueR = key !== vueKey || Math.abs(t - vueR) < .003 * t ? t : vueR + (t - vueR) * (1 - Math.exp(-dt * 9));
+  vueKey = key; dirty = true;
+}
+const refP = () => ({ R: vueR, L: S.L, e: S.e });
+
+// ---------- 2D kinematic diagram ----------
+function drawSchema() {
+  if (S.inp === 'trans') return schemaMoteur();
+  const F = fit($('schema')); if (!F) return;
+  const { ctx, W, H } = F, C = colors();
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+  const { R, e } = S, g = kin(S.theta), q = Math.min(S.L / 3, Math.max(40, S.L / 5)), Rv = vueR;   // q : taille des symboles, indépendante de R
+  const pw = 0.8 * q, ph = 0.5 * q, gap = 0.06 * q;
+  const xH = xPMH(), xB = xPMB();
+  const yU = e + ph / 2 + gap, yL = e - ph / 2 - gap;
+  const yTop = Math.max(Rv, yU), yBot = Math.min(-Rv, yL);
+  const yd = Math.min(yBot - 0.38 * q, yL - 1.1 * q);
+  const xmin = -Rv - 0.4 * q, xmax = xPMH(refP()) + pw / 2 + 0.35 * q, ymin = yd - 0.3 * q, ymax = yTop + 0.55 * q;
+  const k = Math.min((W - 24) / (xmax - xmin), (H - 24) / (ymax - ymin));
+  const ox = W / 2 - (xmin + xmax) / 2 * k, oy = H / 2 + (ymin + ymax) / 2 * k;
+  const P = (x, y) => [ox + x * k, oy - y * k];
+  const O = P(0, 0), A = P(g.A[0], g.A[1]), B = P(g.x, e);
+  ctx.lineCap = 'round';
+
+  // axes
+  ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted; ctx.lineWidth = 1;
+  ctx.setLineDash([6, 4]);
+  seg(ctx, P(-Rv - 0.3 * q, 0), P(xmax - 0.08 * q, 0));
+  seg(ctx, P(0, yBot - 0.05 * q), P(0, yTop + 0.38 * q));
+  if (e !== 0) { ctx.setLineDash([10, 3, 2, 3]); seg(ctx, P(xB - pw / 2 - 0.2 * q, e), P(xmax - 0.08 * q, e)); }
+  ctx.setLineDash([]);
+  arrowHead(ctx, P(xmax - 0.08 * q, 0), [1, 0]);
+  arrowHead(ctx, P(0, yTop + 0.38 * q), [0, -1]);
+  label(ctx, 'x₀', P(xmax - 0.08 * q, 0)[0] - 4, P(0, 0)[1] + 13, C, 'right', 'italic 600 13px Cambria, serif', C.muted);
+  label(ctx, 'y₀', P(0, 0)[0] + 13, P(0, yTop + 0.38 * q)[1] + 6, C, 'left', 'italic 600 13px Cambria, serif', C.muted);
+
+  // glissière (rails du bâti)
+  const xr0 = (xB + xH) / 2 - 0.7 * pw, xr1 = (xB + xH) / 2 + 0.7 * pw;   // rails courts (≈ 1,4 × le piston), au milieu de la course
+  hatch(ctx, P(xr0, yU), P(xr1, yU), -1, C.c0);
+  hatch(ctx, P(xr0, yL), P(xr1, yL), 1, C.c0);
+  label(ctx, '0', P(xr1, yU)[0] - 2, P(xr1, yU)[1] - 16, C, 'right', '700 12px system-ui', C.c0);
+
+  // course / PMB / PMH (sous la glissière)
+  const yc = P(0, yL)[1] + 24;
+  ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted; ctx.lineWidth = 1;
+  for (const xx of [xB, xH]) seg(ctx, [P(xx, 0)[0], P(0, yL)[1] + 3], [P(xx, 0)[0], yc + 6]);
+  seg(ctx, [P(xB, 0)[0], yc], [P(xH, 0)[0], yc]);
+  arrowHead(ctx, [P(xB, 0)[0], yc], [-1, 0], 6); arrowHead(ctx, [P(xH, 0)[0], yc], [1, 0], 6);
+  label(ctx, 'c = ' + f(xH - xB) + ' mm', (P(xB, 0)[0] + P(xH, 0)[0]) / 2, yc + 11, C, 'center', '12px system-ui', C.muted);
+  label(ctx, 'PMB', P(xB, 0)[0] - 4, yc, C, 'right', '600 11px system-ui', C.muted);
+  label(ctx, 'PMH', P(xH, 0)[0] + 4, yc, C, 'left', '600 11px system-ui', C.muted);
+
+  // pivot bâti en O
+  ctx.strokeStyle = C.c0; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(O[0] - 14, O[1] + 24); ctx.lineTo(O[0] + 14, O[1] + 24); ctx.closePath(); ctx.stroke();
+  hatch(ctx, [O[0] - 22, O[1] + 24], [O[0] + 22, O[1] + 24], 1, C.c0);
+  badge(ctx, '0', O[0] + 32, O[1] + 26, C.c0);
+
+  // cote x = OB
+  const ydp = P(0, yd)[1];
+  ctx.strokeStyle = C.muted; ctx.fillStyle = C.ink; ctx.lineWidth = 1;
+  seg(ctx, [O[0], O[1] + 28], [O[0], ydp + 6]);
+  seg(ctx, [B[0], P(0, yL)[1] + 10], [B[0], ydp + 6]);
+  ctx.strokeStyle = C.ink;
+  seg(ctx, [O[0], ydp], [B[0], ydp]);
+  arrowHead(ctx, [O[0], ydp], [-1, 0], 7); arrowHead(ctx, [B[0], ydp], [1, 0], 7);
+  label(ctx, 'x = ' + f(g.x) + ' mm', (O[0] + B[0]) / 2, ydp - 11, C, 'center', 'italic 600 13px system-ui');
+  if (e !== 0) label(ctx, 'e = ' + fp(e), B[0] + pw / 2 * k + 6, (P(0, 0)[1] + B[1]) / 2, C, 'left', '12px system-ui', C.muted);
+
+  // manivelle 1
+  ctx.strokeStyle = C.c1; ctx.lineWidth = 5; seg(ctx, O, A);
+  // bielle 2
+  ctx.strokeStyle = C.c2; seg(ctx, A, B);
+  // piston 3
+  const pr = [B[0] - pw / 2 * k, B[1] - ph / 2 * k, pw * k, ph * k];
+  ctx.globalAlpha = 0.22; ctx.fillStyle = C.c3; ctx.fillRect(...pr); ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.c3; ctx.lineWidth = 2.5; ctx.strokeRect(...pr);
+  ctx.strokeStyle = C.c2; ctx.lineWidth = 5; seg(ctx, A, B);
+
+  // pivots
+  for (const p of [O, A, B]) {
+    ctx.fillStyle = C.paper; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, TAU); ctx.fill(); ctx.stroke();
+  }
+
+  // angle α
+  const th = mod(S.theta), rt = Math.max(22, Math.min(0.42 * R * k, 42));
+  ctx.strokeStyle = C.accent; ctx.fillStyle = C.accent; ctx.lineWidth = 1.5;
+  if (th > 0.02) {
+    ctx.beginPath(); ctx.arc(O[0], O[1], rt, 0, -th, true); ctx.stroke();
+    arrowHead(ctx, [O[0] + rt * Math.cos(th), O[1] - rt * Math.sin(th)], [-Math.sin(th), -Math.cos(th)], 7);
+  }
+  label(ctx, 'α', O[0] + (rt + 12) * Math.cos(th / 2), O[1] - (rt + 12) * Math.sin(th / 2), C, 'center', 'italic 700 15px Cambria, serif', C.accent);
+
+  // angle β
+  const bt = g.beta, rb = 30;
+  ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+  seg(ctx, A, [A[0] + rb + 14, A[1]]); ctx.setLineDash([]);
+  ctx.strokeStyle = C.c2; ctx.fillStyle = C.c2; ctx.lineWidth = 1.5;
+  if (Math.abs(bt) > 0.02) { ctx.beginPath(); ctx.arc(A[0], A[1], rb, 0, -bt, bt > 0); ctx.stroke(); }
+  label(ctx, 'β', A[0] + (rb + 12) * Math.cos(bt / 2), A[1] - (rb + 12) * Math.sin(bt / 2) + (bt < 0 ? 4 : -4), C, 'center', 'italic 700 15px Cambria, serif', C.c2);
+
+  // labels points, solides, longueurs
+  label(ctx, 'O', O[0] - 14, O[1] + 14, C);
+  const ua = [A[0] - O[0], A[1] - O[1]], la = Math.hypot(...ua) || 1;
+  label(ctx, 'A', A[0] + ua[0] / la * 16 - 4, A[1] + ua[1] / la * 16 - 6, C);
+  label(ctx, 'B', B[0] + 10, B[1] - 10, C);
+  const n1 = [-ua[1] / la, ua[0] / la];
+  // côté extérieur de l'arc α pour éviter le chevauchement
+  badge(ctx, '1', O[0] + ua[0] * 0.72 - n1[0] * 15, O[1] + ua[1] * 0.72 - n1[1] * 15, C.c1);
+  label(ctx, 'R', O[0] + ua[0] * 0.38 - n1[0] * 13, O[1] + ua[1] * 0.38 - n1[1] * 13, C, 'center', 'italic 700 14px Cambria, serif', C.c1);
+  const ub = [B[0] - A[0], B[1] - A[1]], lb = Math.hypot(...ub) || 1, n2 = [-ub[1] / lb, ub[0] / lb];
+  const m2 = [A[0] + ub[0] * 0.45, A[1] + ub[1] * 0.45];
+  badge(ctx, '2', m2[0] + n2[0] * 15, m2[1] + n2[1] * 15, C.c2);
+  label(ctx, 'L', m2[0] - n2[0] * 14, m2[1] - n2[1] * 14, C, 'center', 'italic 700 14px Cambria, serif', C.c2);
+  badge(ctx, '3', B[0] + pw / 2 * k - 13, B[1] + ph / 2 * k - 12, C.c3);
+
+  // repère en bas à gauche
+  const t0 = [22, H - 20];
+  ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted; ctx.lineWidth = 1.2;
+  seg(ctx, t0, [t0[0] + 26, t0[1]]); arrowHead(ctx, [t0[0] + 28, t0[1]], [1, 0], 6);
+  seg(ctx, t0, [t0[0], t0[1] - 26]); arrowHead(ctx, [t0[0], t0[1] - 28], [0, -1], 6);
+  ctx.beginPath(); ctx.arc(t0[0], t0[1], 4, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(t0[0], t0[1], 1.3, 0, TAU); ctx.fill();
+  label(ctx, 'x₀', t0[0] + 38, t0[1], C, 'center', 'italic 12px Cambria, serif', C.muted);
+  label(ctx, 'y₀', t0[0], t0[1] - 38, C, 'center', 'italic 12px Cambria, serif', C.muted);
+  label(ctx, 'z₀', t0[0] - 12, t0[1] + 8, C, 'center', 'italic 12px Cambria, serif', C.muted);
+}
+
+// ---------- 3D (renderer maison, sans bibliothèque) ----------
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+
+let faces = [];
+const face = (pts, n, col, alpha = 1, cull = true) => faces.push({ pts, n, col, alpha, cull });
+function cyl(p0, p1, r, col, { seg = 26, caps = true, alpha = 1, cull = true } = {}) {
+  const ax = norm(sub(p1, p0));
+  const t = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const u = norm(cross(ax, t)), v = cross(ax, u);
+  const r0 = [], r1 = [];
+  for (let i = 0; i < seg; i++) {
+    const a = i / seg * TAU, d = add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r));
+    r0.push(add(p0, d)); r1.push(add(p1, d));
+  }
+  for (let i = 0; i < seg; i++) {
+    const j = (i + 1) % seg, am = (i + 0.5) / seg * TAU;
+    face([r0[i], r0[j], r1[j], r1[i]], add(mul(u, Math.cos(am)), mul(v, Math.sin(am))), col, alpha, cull);
+  }
+  if (caps) { face(r0, mul(ax, -1), col, alpha, cull); face(r1, ax, col, alpha, cull); }
+}
+function box(c, ex, ey, ez, hx, hy, hz, col, alpha = 1) {
+  const P = (sx, sy, sz) => add(c, add(mul(ex, sx * hx), add(mul(ey, sy * hy), mul(ez, sz * hz))));
+  face([P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)], ex, col, alpha);
+  face([P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1)], mul(ex, -1), col, alpha);
+  face([P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1)], ey, col, alpha);
+  face([P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)], mul(ey, -1), col, alpha);
+  face([P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)], ez, col, alpha);
+  face([P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1)], mul(ez, -1), col, alpha);
+}
+const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+function bar(P, Q, w, z0, z1, col) {
+  const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1e-6;
+  const ex = [(Q[0] - P[0]) / len, (Q[1] - P[1]) / len, 0], ey = [-ex[1], ex[0], 0];
+  box([(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (z0 + z1) / 2], ex, ey, Z, len / 2, w / 2, (z1 - z0) / 2, col);
+}
+
+function buildScene(C) {
+  faces = [];
+  const { R, e } = S, g = kin(S.theta), t = 0.18 * R;
+  const c0 = rgb(C.c0), c1 = rgb(C.c1), c2 = rgb(C.c2), c3 = rgb(C.c3), st = rgb(C.steel);
+  const A = [g.A[0], g.A[1]], B = [g.x, e];
+  const xH = xPMH(), xB = xPMB();
+  // bâti 0 : semelle, palier, chemise et son support
+  const xa = -1.7 * R, xb = xH + 0.62 * R, yb = -1.55 * R, za = -4.4 * t, zb = 0.95 * R;
+  box([(xa + xb) / 2, yb - 0.08 * R, (za + zb) / 2], X, Y, Z, (xb - xa) / 2, 0.08 * R, (zb - za) / 2, c0);
+  const zp0 = -3.7 * t, zp1 = -2.3 * t;
+  box([0, yb / 2, (zp0 + zp1) / 2], X, Y, Z, 0.32 * R, -yb / 2, (zp1 - zp0) / 2, c0);
+  cyl([0, 0, zp0], [0, 0, zp1], 0.42 * R, c0);
+  const xc0 = xB - 0.12 * R, xc1 = xH + 0.36 * R, rc = 0.63 * R;
+  const ys = e - rc;
+  if (ys > yb + 0.02 * R) box([(xc0 + xc1) / 2, (yb + ys) / 2, 0], X, Y, Z, 0.3 * R, (ys - yb) / 2, 0.35 * R, c0);
+  // arbre
+  cyl([0, 0, -4.4 * t], [0, 0, -1.6 * t], 0.17 * R, st);
+  // manivelle 1 (bras + contrepoids)
+  const zw0 = -1.6 * t, zw1 = -0.6 * t;
+  const Cw = [-0.55 * A[0], -0.55 * A[1]];
+  bar([0, 0], A, 0.5 * R, zw0, zw1, c1);
+  bar([0, 0], Cw, 0.85 * R, zw0, zw1, c1);
+  cyl([0, 0, zw0], [0, 0, zw1], 0.34 * R, c1);
+  cyl([A[0], A[1], zw0], [A[0], A[1], zw1], 0.3 * R, c1);
+  cyl([Cw[0], Cw[1], zw0], [Cw[0], Cw[1], zw1], 0.43 * R, c1);
+  cyl([A[0], A[1], -0.7 * t], [A[0], A[1], 0.75 * t], 0.19 * R, st);   // maneton
+  // bielle 2
+  bar(A, B, 0.24 * R, -0.45 * t, 0.45 * t, c2);
+  cyl([A[0], A[1], -0.45 * t], [A[0], A[1], 0.45 * t], 0.36 * R, c2);
+  cyl([B[0], B[1], -0.45 * t], [B[0], B[1], 0.45 * t], 0.22 * R, c2);
+  // piston 3 + axe
+  cyl([B[0], B[1], -0.5 * R], [B[0], B[1], 0.5 * R], 0.1 * R, st);
+  cyl([B[0] - 0.35 * R, e, 0], [B[0] + 0.6 * R, e, 0], 0.56 * R, c3, { alpha: S.transp ? 0.42 : 1 });
+  // chemise (transparente)
+  cyl([xc0, e, 0], [xc1, e, 0], rc, c0, { caps: false, alpha: 0.13, cull: false, seg: 30 });
+}
+
+// caméra en orbite autour du mécanisme ; les changements de vue se font en douceur (camGoal = vue visée)
+const cam = { yaw: -0.55, pitch: 0.42, zoom: 1, pan: [0, 0, 0] };
+const camGoal = { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, pan: [0, 0, 0] };
+const CAM_ISO = { yaw: -0.55, pitch: 0.42 };   // entrée par le piston : vue plus basse (inputUI)
+let camAnim = false;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function camTo(v) {
+  if (v.yaw !== undefined) camGoal.yaw = cam.yaw + Math.atan2(Math.sin(v.yaw - cam.yaw), Math.cos(v.yaw - cam.yaw));
+  if (v.pitch !== undefined) camGoal.pitch = v.pitch;
+  if (v.zoom !== undefined) camGoal.zoom = v.zoom;
+  if (v.pan) camGoal.pan = v.pan.slice();
+  camAnim = true; dirty3 = true;
+}
+function camStep(dt) {
+  if (!camAnim) return;
+  const k = 1 - Math.exp(-dt * 9);
+  let go = false;
+  for (const q of ['yaw', 'pitch', 'zoom']) { const d = camGoal[q] - cam[q]; if (Math.abs(d) > 2e-4) { cam[q] += d * k; go = true; } else cam[q] = camGoal[q]; }
+  for (let i = 0; i < 3; i++) { const d = camGoal.pan[i] - cam.pan[i]; if (Math.abs(d) > 1e-3) { cam.pan[i] += d * k; go = true; } else cam.pan[i] = camGoal.pan[i]; }
+  camAnim = go; dirty3 = true;
+}
+function camHold() { camAnim = false; Object.assign(camGoal, { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, pan: cam.pan.slice() }); }
+function camReset(front) {
+  const F = front && gl3F && gl3F.aimF ? gl3F : null;   // vue de face recentrée (moteur WebGL)
+  camTo({ yaw: front ? 0 : CAM_ISO.yaw, pitch: front ? 0 : CAM_ISO.pitch, zoom: F ? F.zoomF : 1, pan: F ? sub(F.aimF, F.aim) : [0, 0, 0] });
+}
+
+/* ======================= Rendu 3D (même style que « Matrice d'inertie ») =======================
+   lumière douce venant d'en haut à gauche, reflet discret, ombre floue au sol, arêtes vives et contours fins */
+const LOOK = { amb: .6, dif: .42, spP: 24, spK: .28, crease: .8, tint: .3 };   // tint : couleurs éclaircies (tons doux)
+function lookShade(col, n, Ld, toC, cull) {
+  let nd = dot(n, Ld), sp = dot(n, norm(add(Ld, norm(mul(toC, -1)))));
+  if (!cull) { nd = Math.abs(nd); sp = Math.abs(sp); }
+  const I = LOOK.amb + LOOK.dif * Math.max(0, nd), s = Math.pow(Math.max(0, sp), LOOK.spP) * LOOK.spK;
+  return col.map(v => Math.min(255, Math.round((v + (255 - v) * LOOK.tint) * I + 255 * s)));
+}
+// ombre portée : chaque face est projetée verticalement sur un sol placé juste sous le point le plus bas
+function lookShadow(ctx, faces, proj, up) {
+  let lo = Infinity, hi = -Infinity;
+  for (const f of faces) if (f.alpha >= .4) for (const p of f.pts) { if (p[up] < lo) lo = p[up]; if (p[up] > hi) hi = p[up]; }
+  if (!isFinite(lo)) return;
+  const fl = lo - .03 * (hi - lo);
+  ctx.save(); ctx.filter = 'blur(9px)'; ctx.fillStyle = 'rgba(40,46,60,.2)'; ctx.beginPath();
+  let any = false;
+  for (const f of faces) {
+    if (f.alpha < .4 || (f.cull && f.n[up] < .05)) continue;   // plans transparents : pas d'ombre ; les faces du dessus suffisent à couvrir l'emprise
+    const q = []; let ok = true;
+    for (const p of f.pts) { const g = p.slice(); g[up] = fl; const r = proj(g); if (r[2] < .05) { ok = false; break; } q.push(r); }
+    if (!ok || q.length < 3) continue;
+    let A = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; A += a[0] * b[1] - b[0] * a[1]; }
+    if (Math.abs(A) < .3) continue;
+    if (A < 0) q.reverse();                             // même sens pour toutes : la réunion se remplit sans trou
+    q.forEach((r, i) => i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1])); ctx.closePath(); any = true;
+  }
+  if (any) ctx.fill('nonzero');
+  ctx.restore();
+}
+// arêtes à tracer : contour apparent (face vue / face cachée) et arêtes vives (angle entre faces > 37°)
+function lookEdges(faces, pos) {
+  let lo = Infinity, hi = -Infinity;
+  for (const f of faces) for (const p of f.pts) for (const v of p) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  const q = 2e4 / Math.max(1e-9, hi - lo), key = p => Math.round(p[0] * q) + ',' + Math.round(p[1] * q) + ',' + Math.round(p[2] * q);
+  const E = new Map();
+  faces.forEach((f, i) => {
+    let c = [0, 0, 0]; for (const p of f.pts) c = add(c, p); c = mul(c, 1 / f.pts.length);
+    f._front = !f.cull || dot(f.n, sub(c, pos)) < 0;
+    f._ek = f.pts.map(key);
+    for (let j = 0; j < f._ek.length; j++) {
+      const a = f._ek[j], b = f._ek[(j + 1) % f._ek.length]; if (a === b) continue;
+      const e = a < b ? a + '|' + b : b + '|' + a, L = E.get(e); if (L) L.push(i); else E.set(e, [i]);
+    }
+  });
+  faces.forEach((f, i) => {
+    f._edges = null;
+    if (!f.cull || !f._front || f.alpha < 1) return;
+    const ks = f._ek, out = [];
+    for (let j = 0; j < ks.length; j++) {
+      const a = ks[j], b = ks[(j + 1) % ks.length]; if (a === b) continue;
+      const L = E.get(a < b ? a + '|' + b : b + '|' + a);
+      if (!L || L.length !== 2) continue;
+      const g = faces[L[0] === i ? L[1] : L[0]];
+      if (!g._front || dot(f.n, g.n) < LOOK.crease) out.push(j);
+    }
+    if (out.length) f._edges = out;
+  });
+}
+function lookStroke(ctx, it) {
+  if (!it.ed) return;
+  ctx.strokeStyle = `rgba(${it.ec[0]},${it.ec[1]},${it.ec[2]},.95)`; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); for (const j of it.ed) { const a = it.pp[j], b = it.pp[(j + 1) % it.pp.length]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();
+}
+const lookInk = col => col.map(v => Math.round(v * .42));
+function draw3DCanvas() {   // rendu 2D de secours (navigateur sans WebGL)
+  const F = fit($('v3d')); if (!F) return;
+  const { ctx, W, H } = F, C = colors();
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+  buildScene(C);
+  const R = S.R, xH = xPMH(), t = 0.18 * R;
+  const Rv = vueR, xV = xPMH(refP()), tgt = [(xV - 0.75 * Rv) / 2, -0.25 * Rv, -0.3 * Rv];
+  const span = xV + 2.65 * Rv, dist = span * 1.35 * cam.zoom;
+  const cp = Math.cos(cam.pitch);
+  const pos = [tgt[0] + dist * cp * Math.sin(cam.yaw), tgt[1] + dist * Math.sin(cam.pitch), tgt[2] + dist * cp * Math.cos(cam.yaw)];
+  const fw = norm(sub(tgt, pos)), rt = norm(cross(fw, Y)), up = cross(rt, fw);
+  const foc = Math.min(W * 1.25, H * 2.0);
+  const proj = p => { const d = sub(p, pos), zc = dot(d, fw); return [W / 2 + foc * dot(d, rt) / zc, H / 2 - foc * dot(d, up) / zc, zc]; };
+  const Ld = norm(add(add(mul(fw, -1), mul(up, 0.75)), mul(rt, -0.5)));
+  lookEdges(faces, pos);
+  const list = [];
+  for (const fc of faces) {
+    let cx = 0, cy = 0, cz = 0;
+    for (const p of fc.pts) { cx += p[0]; cy += p[1]; cz += p[2]; }
+    const n = fc.pts.length, toC = sub([cx / n, cy / n, cz / n], pos);
+    if (fc.cull && dot(fc.n, toC) >= 0) continue;
+    const pp = fc.pts.map(proj);
+    if (pp.some(q => q[2] < 1)) continue;
+    list.push({ pp, z: dot(toC, fw), a: fc.alpha, col: lookShade(fc.col, fc.n, Ld, toC, fc.cull), ed: fc._edges, ec: lookInk(fc.col) });
+  }
+  list.sort((a, b) => b.z - a.z);
+  lookShadow(ctx, faces, proj, 1);
+  for (const it of list) {
+    ctx.beginPath(); ctx.moveTo(it.pp[0][0], it.pp[0][1]);
+    for (let i = 1; i < it.pp.length; i++) ctx.lineTo(it.pp[i][0], it.pp[i][1]);
+    ctx.closePath();
+    const s = `rgba(${it.col[0]},${it.col[1]},${it.col[2]},${it.a})`;
+    ctx.fillStyle = s; ctx.fill();
+    if (it.a >= 1) { ctx.strokeStyle = s; ctx.lineWidth = 0.8; ctx.stroke(); }
+    lookStroke(ctx, it);
+  }
+  // étiquettes des points
+  const g = kin(S.theta);
+  const pts = [['O', [0, 0, 0.2 * t]], ['A', [g.A[0], g.A[1], 0.9 * t]], ['B', [g.x, S.e, 0.6 * R]]];
+  for (const [nm, p] of pts) { const q = proj(p); if (q[2] > 1) label(ctx, nm, q[0] + 10, q[1] - 10, C); }
+  label(ctx, 'Glisser : tourner · molette : zoom · double-clic : réinitialiser', W - 10, H - 12, C, 'right', '11.5px system-ui, sans-serif', C.muted);
+  // trièdre
+  const o = [30, H - 28];
+  ctx.lineWidth = 1.4;
+  for (const [ax, nm] of [[X, 'x₀'], [Y, 'y₀'], [Z, 'z₀']]) {
+    const d = [dot(ax, rt), -dot(ax, up)], tip = [o[0] + d[0] * 24, o[1] + d[1] * 24];
+    ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted;
+    seg(ctx, o, tip);
+    if (Math.hypot(d[0], d[1]) > 0.15) arrowHead(ctx, tip, d, 6);
+    label(ctx, nm, o[0] + d[0] * 36, o[1] + d[1] * 36, C, 'center', 'italic 12px Cambria, serif', C.muted);
+  }
+}
+
+/* ======================= Vue 3D WebGL (moteur original SI LAB, sans bibliothèque) =======================
+   La carte graphique trace les pièces avec un tampon de profondeur : chaque pièce cache exactement ce qui est
+   derrière elle, quel que soit le point de vue. Pièces lisses et éclairées, ombres portées douces (carte d'ombre),
+   arêtes vives et contours apparents au trait fin, pièces transparentes.
+   Chaque solide est un maillage fixe dans son repère, placé à chaque image par sa matrice de position :
+   le mouvement suit exactement la loi entrée-sortie. Sans WebGL, la vue revient au rendu 2D ci-dessus. */
+const M4 = {
+  mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+  persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
+  ortho(r, n, f) { const o = new Float32Array(16); o[0] = o[5] = 1 / r; o[10] = -2 / (f - n); o[14] = -(f + n) / (f - n); o[15] = 1; return o; },
+  look(e, c, u) { const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); },
+  rz(a, t = [0, 0, 0]) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, t[0], t[1], t[2], 1]); },
+  axes(ex, ey, ez, t = [0, 0, 0]) { return new Float32Array([ex[0], ex[1], ex[2], 0, ey[0], ey[1], ey[2], 0, ez[0], ez[1], ez[2], 0, t[0], t[1], t[2], 1]); },
+  pt(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]; },
+  dir(m, d) { return [m[0] * d[0] + m[4] * d[1] + m[8] * d[2], m[1] * d[0] + m[5] * d[1] + m[9] * d[2], m[2] * d[0] + m[6] * d[1] + m[10] * d[2]]; },
+  inv(m, p) { const d = [p[0] - m[12], p[1] - m[13], p[2] - m[14]]; return [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]]; }
+};
+const I4 = M4.rz(0);
+const ALONG_X = t => M4.axes([0, 0, -1], [0, 1, 0], [1, 0, 0], t);   // axe z local → x₀
+const ALONG_Y = t => M4.axes([1, 0, 0], [0, 0, -1], [0, 1, 0], t);   // axe z local → y₀
+
+// ---- géométrie : polygones { p : sommets, n : normales aux sommets, f : normale de la face, t : triangles }
+function gLathe(prof, seg = 48) {            // profil [[r, z], …] tourné autour de l'axe z local
+  const G = [];
+  for (let k = 0; k + 1 < prof.length; k++) {
+    const [r0, z0] = prof[k], [r1, z1] = prof[k + 1], l = Math.hypot(r1 - r0, z1 - z0);
+    if (l < 1e-9) continue;
+    const nr = (z1 - z0) / l, nz = -(r1 - r0) / l;
+    for (let i = 0; i < seg; i++) {
+      const a = i / seg * TAU, b = (i + 1) / seg * TAU, m = (i + .5) / seg * TAU;
+      const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      const f = [nr * Math.cos(m), nr * Math.sin(m), nz], na = [nr * ca, nr * sa, nz], nb = [nr * cb, nr * sb, nz];
+      if (r0 < 1e-9) G.push({ p: [[0, 0, z0], [r1 * cb, r1 * sb, z1], [r1 * ca, r1 * sa, z1]], n: [f, nb, na], f });
+      else if (r1 < 1e-9) G.push({ p: [[r0 * ca, r0 * sa, z0], [r0 * cb, r0 * sb, z0], [0, 0, z1]], n: [na, nb, f], f });
+      else G.push({ p: [[r0 * ca, r0 * sa, z0], [r0 * cb, r0 * sb, z0], [r1 * cb, r1 * sb, z1], [r1 * ca, r1 * sa, z1]], n: [na, nb, nb, na], f });
+    }
+  }
+  return G;
+}
+function gExtrude(ol, z0, z1) {              // contour plan extrudé selon z local, flancs lisses sur les arrondis
+  ol = gClean(ol);
+  let ar = 0; for (let i = 0; i < ol.length; i++) { const a = ol[i], b = ol[(i + 1) % ol.length]; ar += a[0] * b[1] - b[0] * a[1]; }
+  if (ar < 0) ol = ol.slice().reverse();
+  const G = [], n = ol.length, en = [];
+  for (let i = 0; i < n; i++) { const a = ol[i], b = ol[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; en.push([(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0]); }
+  const sm = (u, v) => dot(u, v) > .9 ? norm(add(u, v)) : u;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = ol[i], b = ol[j], f = en[i], na = sm(f, en[(i - 1 + n) % n]), nb = sm(f, en[j]);
+    G.push({ p: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], n: [na, nb, nb, na], f });
+  }
+  const T = earclip(ol), up = [0, 0, 1], dn = [0, 0, -1];
+  G.push({ p: ol.map(q => [q[0], q[1], z1]), n: ol.map(() => up), f: up, t: T });
+  G.push({ p: ol.map(q => [q[0], q[1], z0]), n: ol.map(() => dn), f: dn, t: T.map(([a, b, c]) => [a, c, b]) });
+  return G;
+}
+function gBox(c, hx, hy, hz) {
+  const G = [], P = (x, y, z) => [c[0] + x * hx, c[1] + y * hy, c[2] + z * hz];
+  for (const [f, q] of [[[1, 0, 0], [P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)]], [[-1, 0, 0], [P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1)]],
+    [[0, 1, 0], [P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1)]], [[0, -1, 0], [P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)]],
+    [[0, 0, 1], [P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)]], [[0, 0, -1], [P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1)]]]) G.push({ p: q, n: q.map(() => f), f });
+  return G;
+}
+function gXf(G, m) { for (const q of G) { q.p = q.p.map(p => M4.pt(m, p)); q.n = q.n.map(v => M4.dir(m, v)); q.f = M4.dir(m, q.f); } return G; }
+function gArc(c, r, a0, a1, out = [], st = TAU / 56) {
+  const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / st));
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; out.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
+  return out;
+}
+function gClean(P) {                         // retire les points confondus consécutifs
+  const o = [], eq = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 1e-9 * (1 + Math.abs(p[0]) + Math.abs(p[1]));
+  for (const p of P) if (!o.length || !eq(p, o[o.length - 1])) o.push(p);
+  while (o.length > 3 && eq(o[0], o[o.length - 1])) o.pop();
+  return o;
+}
+function earclip(P) {                        // triangulation d'un contour simple (sens trigo), même concave
+  const I = P.map((_, i) => i), T = [], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  let k = 0, miss = 0;
+  while (I.length > 3 && miss < I.length) {
+    const n = I.length; k %= n;
+    const i0 = I[(k + n - 1) % n], i1 = I[k], i2 = I[(k + 1) % n], a = P[i0], b = P[i1], c = P[i2];
+    let ear = cr(a, b, c) > 1e-12;
+    if (ear) for (const j of I) if (j !== i0 && j !== i1 && j !== i2 && cr(a, b, P[j]) >= 0 && cr(b, c, P[j]) >= 0 && cr(c, a, P[j]) >= 0) { ear = false; break; }
+    if (ear) { T.push([i0, i1, i2]); I.splice(k, 1); miss = 0; } else { k++; miss++; }
+  }
+  if (I.length === 3) T.push([I[0], I[1], I[2]]);
+  return T;
+}
+function hull2(L, r1, r2, x0 = 0) {          // enveloppe convexe des cercles (x0, r1) et (x0 + L, r2)
+  if (Math.abs(r1 - r2) >= L) return gArc([r1 >= r2 ? x0 : x0 + L, 0], Math.max(r1, r2), 0, TAU).slice(0, -1);
+  const p = Math.acos((r1 - r2) / L), o = [];
+  gArc([x0 + L, 0], r2, -p, p, o); gArc([x0, 0], r1, p, TAU - p, o);
+  return o;
+}
+function link2(L, rA, rB, hA, hB, f) {       // bielle / bras : œil A en (0,0), œil B en (L,0), corps effilé raccordé par des congés
+  const u = norm([L, hB - hA, 0]), nu = [-u[1], u[0]], P0 = [nu[0] * f, hA + nu[1] * f];
+  const ctr = (C, r, far) => {               // centre du congé tangent à l'œil (C, r) et au bord du corps
+    const D = [P0[0] - C[0], P0[1] - C[1]], du = D[0] * u[0] + D[1] * u[1], q = du * du - D[0] * D[0] - D[1] * D[1] + (r + f) * (r + f);
+    if (q < 0) return null;
+    const s = -du + (far ? 1 : -1) * Math.sqrt(q);
+    return { x: P0[0] + u[0] * s, y: P0[1] + u[1] * s, s };
+  };
+  const CA = ctr([0, 0], rA, true), CB = ctr([L, 0], rB, false);
+  if (!CA || !CB || CA.s >= CB.s || rA <= hA || rB <= hB) return hull2(L, rA, rB);
+  const wr = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const tA = Math.atan2(CA.y, CA.x), tB = Math.atan2(CB.y, CB.x - L), aN = Math.atan2(-nu[1], -nu[0]), b0 = tB + Math.PI;
+  const up = [];
+  gArc([L, 0], rB, 0, tB, up);                                  // œil B, côté extérieur
+  gArc([CB.x, CB.y], f, b0, b0 + wr(aN - b0), up);              // congé côté B
+  gArc([CA.x, CA.y], f, aN, aN + wr(tA + Math.PI - aN), up);    // congé côté A
+  gArc([0, 0], rA, tA, Math.PI, up);                            // œil A jusqu'à son point le plus à gauche
+  return up.concat(up.slice(1, -1).reverse().map(p => [p[0], -p[1]]));
+}
+function rrect(x0, y0, x1, y1, r) {          // rectangle à coins arrondis (sens trigo)
+  const o = [];
+  gArc([x1 - r, y0 + r], r, -Math.PI / 2, 0, o); gArc([x1 - r, y1 - r], r, 0, Math.PI / 2, o);
+  gArc([x0 + r, y1 - r], r, Math.PI / 2, Math.PI, o); gArc([x0 + r, y0 + r], r, Math.PI, 1.5 * Math.PI, o);
+  return o;
+}
+
+// ---- moteur de rendu
+function makeGL3(cv) {
+  const opt = { antialias: true, alpha: false, depth: true };
+  let gl = null;
+  try { gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt); } catch (e) { gl = null; }
+  if (!gl) return null;
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump';
+  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = (vs, fs) => {
+    const p = gl.createProgram(), sh = [shader(gl.VERTEX_SHADER, vs), shader(gl.FRAGMENT_SHADER, 'precision ' + hp + ' float;\n' + fs)];
+    for (const s of sh) gl.attachShader(p, s);
+    gl.linkProgram(p);
+    return () => {   // résultat lu plus tard : les cinq programmes se compilent en même temps
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map(s => gl.getShaderInfoLog(s) || '').join('') + gl.getProgramInfoLog(p));
+    const u = {}, a = {};
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const k = gl.getActiveUniform(p, i).name; u[k] = gl.getUniformLocation(p, k); }
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i--;) { const k = gl.getActiveAttrib(p, i).name; a[k] = gl.getAttribLocation(p, k); }
+    return { p, u: new Proxy(u, { get: (o, k) => o[k] || null }), a };
+    };
+  };
+  // ombre douce : 9 lectures filtrées de la carte d'ombre (profondeur codée en RGBA, lisible par tous les navigateurs WebGL)
+  const SHD = `uniform sampler2D uSh; uniform float uTx; uniform float uShOn;
+float unpackD(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+float shTap(vec2 uv, float z) {
+  vec2 t = uv / uTx - 0.5, f = fract(t), b = (floor(t) + 0.5) * uTx;
+  float s0 = step(z, unpackD(texture2D(uSh, b))), s1 = step(z, unpackD(texture2D(uSh, b + vec2(uTx, 0.0))));
+  float s2 = step(z, unpackD(texture2D(uSh, b + vec2(0.0, uTx)))), s3 = step(z, unpackD(texture2D(uSh, b + vec2(uTx))));
+  return mix(mix(s0, s1, f.x), mix(s2, s3, f.x), f.y);
+}
+float shadowAt(vec4 l, float bias) {
+  if (uShOn < 0.5) return 1.0;
+  vec3 q = l.xyz / l.w * 0.5 + 0.5;
+  if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0 || q.z >= 1.0) return 1.0;
+  float s = 0.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += shTap(q.xy + vec2(float(i), float(j)) * uTx * 1.6, q.z - bias);
+  return s / 9.0;
+}
+`;
+  let PS, PD, PF, PB, PL;
+  try {
+    PS = prog(`attribute vec3 aP; attribute vec3 aN; uniform mat4 uVP; uniform mat4 uM; uniform mat4 uLVP;
+varying vec3 vP; varying vec3 vN; varying vec4 vL;
+void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = (uM * vec4(aN, 0.0)).xyz; vL = uLVP * w; gl_Position = uVP * w; }`,
+    SHD + `varying vec3 vP; varying vec3 vN; varying vec4 vL;
+uniform vec3 uCol; uniform vec3 uEye; uniform vec3 uL1; uniform vec3 uL2; uniform float uSpec; uniform float uShin; uniform float uA;
+void main() {
+  vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uEye - vP);
+  float d1 = max(dot(N, uL1), 0.0), d2 = max(dot(N, uL2), 0.0);
+  float s = shadowAt(vL, 0.0006 + 0.0018 * (1.0 - d1));
+  vec3 c = uCol * mix(vec3(0.20, 0.19, 0.18), vec3(0.50, 0.53, 0.58), 0.5 + 0.5 * N.y);
+  c += uCol * (0.85 * d1 * s + 0.40 * d2);
+  c += uSpec * (pow(max(dot(N, normalize(uL1 + V)), 0.0), uShin) * s + 0.5 * pow(max(dot(N, normalize(uL2 + V)), 0.0), uShin));
+  c += 0.08 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  gl_FragColor = vec4(pow(c, vec3(0.4545)), uA);
+}`);
+    PD = prog(`attribute vec3 aP; uniform mat4 uLVP; uniform mat4 uM; void main() { gl_Position = uLVP * uM * vec4(aP, 1.0); }`,
+      `void main() { vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0)); gl_FragColor = e - e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0); }`);
+    PF = prog(`attribute vec3 aP; uniform mat4 uVP; uniform mat4 uLVP; varying vec3 vP; varying vec4 vL;
+void main() { vP = aP; vL = uLVP * vec4(aP, 1.0); gl_Position = uVP * vec4(aP, 1.0); }`,
+    SHD + `varying vec3 vP; varying vec4 vL; uniform vec3 uC; uniform float uR;
+void main() { float s = shadowAt(vL, 0.0012); float r = length(vP.xz - uC.xz) / uR; gl_FragColor = vec4(0.13, 0.16, 0.22, (1.0 - s) * 0.3 * (1.0 - smoothstep(0.5, 1.0, r))); }`);
+    PB = prog(`attribute vec2 aQ; varying float vY; void main() { vY = aQ.y * 0.5 + 0.5; gl_Position = vec4(aQ, 0.0, 1.0); }`,
+      `varying float vY; uniform vec3 uTop; uniform vec3 uBot; void main() { gl_FragColor = vec4(mix(uBot, uTop, smoothstep(0.0, 1.0, vY)), 1.0); }`);
+    // traits : chaque segment est un ruban de largeur constante à l'écran (gl.lineWidth est limité à 1 px)
+    PL = prog(`attribute vec3 aA; attribute vec3 aB; attribute vec2 aC; uniform mat4 uVP; uniform mat4 uM; uniform vec2 uRes; uniform float uW;
+void main() {
+  vec4 a = uVP * uM * vec4(aA, 1.0), b = uVP * uM * vec4(aB, 1.0);
+  if (a.w < 1e-3 || b.w < 1e-3) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d);
+  d = l > 1e-5 ? d / l : vec2(1.0, 0.0);
+  vec4 p = mix(a, b, aC.x);
+  p.xy += (vec2(-d.y, d.x) * aC.y + d * (aC.x * 2.0 - 1.0)) * uW * 2.0 / uRes * p.w;
+  gl_Position = p;
+}`, `uniform vec4 uCol; void main() { gl_FragColor = uCol; }`);
+    [PS, PD, PF, PB, PL] = [PS, PD, PF, PB, PL].map(lire => lire());
+  } catch (e) { console.warn('Vue 3D : WebGL indisponible, rendu 2D utilisé.', e); return null; }
+  let on = [];
+  const attrs = list => {   // les mêmes entrées restent ouvertes d'un tracé à l'autre
+    const L = list.filter(([l]) => l !== undefined && l >= 0);
+    if (L.length !== on.length || L.some(([l], i) => l !== on[i])) { for (const l of on) gl.disableVertexAttribArray(l); on = L.map(([l]) => l); for (const l of on) gl.enableVertexAttribArray(l); }
+    for (const [l, n, st, of] of L) gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, of);
+  };
+  const buf = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  const LATTR = [[PL.a.aA, 3, 32, 0], [PL.a.aB, 3, 32, 12], [PL.a.aC, 2, 32, 24]], CORNERS = [0, -1, 0, 1, 1, -1, 1, -1, 0, 1, 1, 1];
+  const pushSeg = (o, a, b) => { for (let c = 0; c < 12; c += 2) o.push(a[0], a[1], a[2], b[0], b[1], b[2], CORNERS[c], CORNERS[c + 1]); };
+  // carte d'ombre vue depuis la lumière principale
+  const SM = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), shTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  const shRb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, shRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SM, SM);
+  const shFb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shTex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shRb);
+  const shOK = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const bBg = buf(new Float32Array([-1, -1, 3, -1, -1, 3])), bFl = gl.createBuffer(), bDyn = gl.createBuffer();
+  // maillage : triangles orientés vers l'extérieur ; arêtes : vives (toujours tracées) ou lisses (tracées si elles forment le contour apparent)
+  function sommets(G) {
+    let T = 0; for (const q of G) T += q.t ? q.t.length : Math.max(0, q.p.length - 2);
+    const v = new Float32Array(T * 18); let o = 0;
+    const put = (a, m) => { v[o++] = a[0]; v[o++] = a[1]; v[o++] = a[2]; v[o++] = m[0]; v[o++] = m[1]; v[o++] = m[2]; };
+    for (const q of G) {
+      const p = q.p, N = q.n, f = q.f, m = q.t ? q.t.length : p.length - 2;
+      for (let r = 0; r < m; r++) {
+        const t = q.t && q.t[r], i = t ? t[0] : 0, j = t ? t[1] : r + 1, k = t ? t[2] : r + 2, A = p[i], B = p[j], C = p[k];
+        const x1 = B[0] - A[0], y1 = B[1] - A[1], z1 = B[2] - A[2], x2 = C[0] - A[0], y2 = C[1] - A[1], z2 = C[2] - A[2];
+        put(A, N[i]);
+        if ((y1 * z2 - z1 * y2) * f[0] + (z1 * x2 - x1 * z2) * f[1] + (x1 * y2 - y1 * x2) * f[2] < 0) { put(C, N[k]); put(B, N[j]); } else { put(B, N[j]); put(C, N[k]); }
+      }
+    }
+    return v;
+  }
+  let TAB = Array.from({ length: 8 }, () => new Int32Array(0));   // tables de travail, agrandies au besoin
+  function edges(G) {
+    let lo = Infinity, hi = -Infinity, M = 0;
+    for (const q of G) { M += q.p.length; for (const p of q.p) for (let i = 0; i < 3; i++) { const c = p[i]; if (c < lo) lo = c; if (c > hi) hi = c; } }
+    // sommets confondus (au 1/20000 près) : même numéro ; une arête est un couple de numéros (tables de hachage en entiers)
+    const s = 2e4 / Math.max(1e-9, hi - lo); let cap = 64; while (cap < 2 * M) cap *= 2;
+    if (TAB[0].length < cap) TAB = TAB.map(() => new Int32Array(cap));
+    const mk = cap - 1, [tv, te, X, Y, Z, A, B, N] = TAB, pa = [], pb = [], f0 = [], f1 = [], K = []; tv.fill(0, 0, cap); te.fill(0, 0, cap);
+    let nv = 0, ne = 0, ns = 0;
+    const melange = h => (h ^ h >>> 13) & mk;
+    for (const q of G) {
+      const P = q.p, m = P.length;
+      for (let j = 0; j < m; j++) {
+        const p = P[j], x = Math.round(p[0] * s), y = Math.round(p[1] * s), z = Math.round(p[2] * s);
+        let h = melange(Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)), i;
+        while ((i = tv[h]) && (X[i - 1] !== x || Y[i - 1] !== y || Z[i - 1] !== z)) h = h + 1 & mk;
+        if (!i) { X[nv] = x; Y[nv] = y; Z[nv] = z; i = tv[h] = ++nv; }
+        K[j] = i;
+      }
+      for (let j = 0; j < m; j++) {
+        const j2 = j + 1 < m ? j + 1 : 0, a = Math.min(K[j], K[j2]), b = Math.max(K[j], K[j2]); if (a === b) continue;
+        let h = melange(Math.imul(a, 73856093) ^ Math.imul(b, 19349663)), i;
+        while ((i = te[h]) && (A[i - 1] !== a || B[i - 1] !== b)) h = h + 1 & mk;
+        if (!i) { A[ne] = a; B[ne] = b; pa[ne] = P[j]; pb[ne] = P[j2]; f0[ne] = q.f; N[ne] = 1; te[h] = ++ne; }
+        else if (++N[i - 1] === 2) f1[i - 1] = q.f;
+      }
+    }
+    for (let i = 0; i < ne; i++) if (N[i] === 2 && dot(f0[i], f1[i]) > .8) { N[i] = -1; ns++; }
+    const crease = new Float32Array((ne - ns) * 48), smooth = new Float32Array(ns * 12); let c = 0, l = 0;
+    for (let i = 0; i < ne; i++) {
+      const a = pa[i], b = pb[i];
+      if (N[i] < 0) for (const v of [a, b, f0[i], f1[i]]) { smooth[l++] = v[0]; smooth[l++] = v[1]; smooth[l++] = v[2]; }
+      else for (let k = 0; k < 12; k += 2) { crease[c++] = a[0]; crease[c++] = a[1]; crease[c++] = a[2]; crease[c++] = b[0]; crease[c++] = b[1]; crease[c++] = b[2]; crease[c++] = CORNERS[k]; crease[c++] = CORNERS[k + 1]; }
+    }
+    return { crease, smooth };
+  }
+  const lin = c => Math.pow(c / 255 * .9 + .1, 2.2);   // couleur CSS → lumière linéaire (légèrement éclaircie)
+  // maillage d'une pièce ; av : celui du même rang dans la scène précédente, gardé s'il est identique, réécrit dans les mêmes tampons s'il a la même taille
+  const ecrire = (b, n, d) => { if (!b || n !== d.length) { if (b) gl.deleteBuffer(b); return d.length ? buf(d) : null; } gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); return b; };
+  function maille(G, av) {
+    const v = sommets(G);
+    if (av && av.v.length === v.length) { let i = 0; while (i < v.length && av.v[i] === v[i]) i++; if (i === v.length) return av; }
+    if (!av) av = { v: [], en: 0 };
+    const e = edges(G), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const g of G) for (const p of g.p) for (let i = 0; i < 3; i++) { const c = p[i]; if (c < lo[i]) lo[i] = c; if (c > hi[i]) hi[i] = c; }
+    return { v, vb: ecrire(av.vb, av.v.length, v), n: v.length / 6, eb: ecrire(av.eb, av.en * 8, e.crease), en: e.crease.length / 8, smooth: e.smooth, ctr: mul(add(lo, hi), .5) };
+  }
+  let parts = [], mailles = [];
+  function drawSurf(p, M) {
+    gl.uniformMatrix4fv(PS.u.uM, false, M); gl.uniform3fv(PS.u.uCol, p.col);
+    gl.uniform1f(PS.u.uSpec, p.spec); gl.uniform1f(PS.u.uShin, p.shin); gl.uniform1f(PS.u.uA, p.alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); attrs([[PS.a.aP, 3, 24, 0], [PS.a.aN, 3, 24, 12]]);
+    gl.drawArrays(gl.TRIANGLES, 0, p.n);
+  }
+  function lineSetup(VP, w, h, M) { gl.useProgram(PL.p); gl.uniformMatrix4fv(PL.u.uVP, false, VP); gl.uniform2f(PL.u.uRes, w, h); if (M) gl.uniformMatrix4fv(PL.u.uM, false, M); }
+  function strokes(list, Mb, eye, VP, w, h, dpr) {   // arêtes vives + contours apparents (calculés dans le repère de chaque pièce)
+    lineSetup(VP, w, h);
+    const out = [], rng = [];
+    for (const p of list) {
+      const s = p.smooth, c = M4.inv(Mb(p.body), eye), n0 = out.length;
+      for (let i = 0; i < s.length; i += 12) {
+        const vx = c[0] - s[i], vy = c[1] - s[i + 1], vz = c[2] - s[i + 2];
+        if ((s[i + 6] * vx + s[i + 7] * vy + s[i + 8] * vz > 0) !== (s[i + 9] * vx + s[i + 10] * vy + s[i + 11] * vz > 0))
+          for (let k = 0; k < 12; k += 2) out.push(s[i], s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5], CORNERS[k], CORNERS[k + 1]);
+      }
+      rng.push([n0 / 8, (out.length - n0) / 8]);
+    }
+    if (out.length) { gl.bindBuffer(gl.ARRAY_BUFFER, bDyn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); }
+    list.forEach((p, i) => {
+      gl.uniformMatrix4fv(PL.u.uM, false, Mb(p.body)); gl.uniform4fv(PL.u.uCol, p.ink);
+      if (p.eb) { gl.uniform1f(PL.u.uW, .62 * dpr); gl.bindBuffer(gl.ARRAY_BUFFER, p.eb); attrs(LATTR); gl.drawArrays(gl.TRIANGLES, 0, p.en); }
+      if (rng[i][1]) { gl.uniform1f(PL.u.uW, .72 * dpr); gl.bindBuffer(gl.ARRAY_BUFFER, bDyn); attrs(LATTR); gl.drawArrays(gl.TRIANGLES, rng[i][0], rng[i][1]); }
+    });
+  }
+  const E = {
+    VP: I4, V: I4, W: 1, H: 1,
+    setParts(list) {   // list : [{ body, geo, col [r,g,b] 0–255, alpha, spec, shin, shadow, layer, ink }]
+      const av = mailles, libres = new Set(av), vus = new Map();
+      mailles = list.map((q, i) => { let m = vus.get(q.geo); if (!m) vus.set(q.geo, m = maille(q.geo, libres.delete(av[i]) ? av[i] : null)); return m; });
+      for (const m of libres) { gl.deleteBuffer(m.vb); if (m.eb) gl.deleteBuffer(m.eb); }
+      parts = list.map((q, i) => {
+        const m = mailles[i], alpha = q.alpha === undefined ? 1 : q.alpha;
+        return { body: q.body, alpha, spec: q.spec === undefined ? .3 : q.spec, shin: q.shin || 40, shadow: q.shadow !== false && alpha >= 1, layer: q.layer || 0,
+          col: q.col.map(lin), ink: q.ink || [...q.col.map(c => c * .42 / 255), alpha < 1 ? .32 : .9],
+          vb: m.vb, n: m.n, eb: m.eb, en: m.en, smooth: m.smooth, ctr: m.ctr };
+      });
+    },
+    lineSet(old, segs) {   // tracé libre (trajectoire…) : [ax, ay, az, bx, by, bz, …] dans le repère du bâti
+      if (old && old.vb) gl.deleteBuffer(old.vb);
+      const v = []; for (let i = 0; i + 5 < segs.length; i += 6) pushSeg(v, [segs[i], segs[i + 1], segs[i + 2]], [segs[i + 3], segs[i + 4], segs[i + 5]]);
+      return { vb: v.length ? buf(new Float32Array(v)) : null, n: v.length / 8 };
+    },
+    render(o) {   // o : W, H, dpr, eye, tgt, fov, c (centre), r (rayon), floor (y du sol), bodies { id: matrice }, extra [{ vb, n, col, w }]
+      const w = Math.max(1, Math.round(o.W * o.dpr)), h = Math.max(1, Math.round(o.H * o.dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const dc = Math.hypot(o.eye[0] - o.c[0], o.eye[1] - o.c[1], o.eye[2] - o.c[2]);
+      const V = M4.look(o.eye, o.tgt, Y), VP = M4.mul(M4.persp(o.fov, w / h, Math.max(dc - o.r * 2, dc * .02), dc + o.r * 2.5), V);
+      Object.assign(E, { VP, V, W: o.W, H: o.H });
+      const rt = [V[0], V[4], V[8]], up = [V[1], V[5], V[9]], bk = [V[2], V[6], V[10]];
+      const L1 = norm([-.38, 1, .42]), L2 = norm(add(add(bk, mul(up, .55)), mul(rt, -.45)));   // lumière fixe (ombres) + lumière d'appoint côté observateur
+      const LVP = M4.mul(M4.ortho(o.r * 1.15, o.r * 1.4, o.r * 4.6), M4.look(add(o.c, mul(L1, o.r * 3)), o.c, Y));
+      const Mb = id => o.bodies[id] || I4, opaque = parts.filter(p => p.alpha >= 1), clear = parts.filter(p => p.alpha < 1);
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+      if (shOK) {   // 1. carte d'ombre
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SM, SM);
+        gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.cullFace(gl.FRONT); gl.useProgram(PD.p); gl.uniformMatrix4fv(PD.u.uLVP, false, LVP);
+        for (const p of opaque) if (p.shadow) { gl.uniformMatrix4fv(PD.u.uM, false, Mb(p.body)); gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); attrs([[PD.a.aP, 3, 24, 0]]); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex);
+      const shadowUnis = P => { gl.uniform1i(P.u.uSh, 0); gl.uniform1f(P.u.uTx, 1 / SM); gl.uniform1f(P.u.uShOn, shOK ? 1 : 0); gl.uniformMatrix4fv(P.u.uLVP, false, LVP); };
+      // 2. fond légèrement dégradé, puis sol qui ne montre que l'ombre portée
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      gl.useProgram(PB.p); gl.uniform3f(PB.u.uTop, 1, 1, 1); gl.uniform3f(PB.u.uBot, .925, .94, .958);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bBg); attrs([[PB.a.aQ, 2, 8, 0]]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (o.eye[1] > o.floor) {
+        const fy = o.floor, R = o.r * 3, x0 = o.c[0] - R, x1 = o.c[0] + R, z0 = o.c[2] - R, z1 = o.c[2] + R;
+        gl.bindBuffer(gl.ARRAY_BUFFER, bFl); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, fy, z0, x1, fy, z0, x1, fy, z1, x0, fy, z0, x1, fy, z1, x0, fy, z1]), gl.DYNAMIC_DRAW);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(PF.p); gl.uniformMatrix4fv(PF.u.uVP, false, VP); shadowUnis(PF); gl.uniform3fv(PF.u.uC, o.c); gl.uniform1f(PF.u.uR, o.r * 1.35);
+        attrs([[PF.a.aP, 3, 12, 0]]); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.disable(gl.BLEND);
+      }
+      // 3. pièces opaques, légèrement repoussées en profondeur pour que leurs arêtes passent devant
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+      const surfUnis = () => { gl.useProgram(PS.p); gl.uniformMatrix4fv(PS.u.uVP, false, VP); shadowUnis(PS); gl.uniform3fv(PS.u.uL1, L1); gl.uniform3fv(PS.u.uL2, L2); gl.uniform3fv(PS.u.uEye, o.eye); };
+      surfUnis();
+      for (const p of opaque) drawSurf(p, Mb(p.body));
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      // 4. arêtes et contours apparents, puis tracés (trajectoire…), cachés par les pièces situées devant
+      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);   // rubans de trait : jamais éliminés
+      strokes(opaque, Mb, o.eye, VP, w, h, o.dpr);
+      if (o.extra && o.extra.length) {
+        lineSetup(VP, w, h, I4);
+        for (const s of o.extra) if (s.vb && s.n) { gl.uniform4fv(PL.u.uCol, s.col); gl.uniform1f(PL.u.uW, s.w * o.dpr); gl.bindBuffer(gl.ARRAY_BUFFER, s.vb); attrs(LATTR); gl.drawArrays(gl.TRIANGLES, 0, s.n); }
+      }
+      // 5. pièces transparentes : faces arrière puis faces avant (de l'enveloppe extérieure vers l'intérieur), sans écrire la profondeur
+      if (clear.length) {
+        const dist = p => { const c = M4.pt(Mb(p.body), p.ctr); return Math.hypot(c[0] - o.eye[0], c[1] - o.eye[1], c[2] - o.eye[2]); };
+        surfUnis(); gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.FRONT); for (const p of clear.slice().sort((a, b) => b.layer - a.layer || dist(b) - dist(a))) drawSurf(p, Mb(p.body));
+        gl.cullFace(gl.BACK); for (const p of clear.slice().sort((a, b) => a.layer - b.layer || dist(b) - dist(a))) drawSurf(p, Mb(p.body));
+        gl.disable(gl.CULL_FACE); strokes(clear, Mb, o.eye, VP, w, h, o.dpr);
+      }
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    },
+    proj(p) {   // point 3D → pixels CSS de la vue (pour les étiquettes)
+      const m = E.VP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      return [(x / w * .5 + .5) * E.W, (.5 - y / w * .5) * E.H, w];
+    }
+  };
+  return E;
+}
+
+// ---- cadrage : les points F.pts de la scène (ou les coins de sa boîte englobante) doivent tenir dans la vue
+const FOV = 30 * DEG;
+let GL3, gl3Key = '', gl3F = null, camDist = 1;
+function camBasis(yaw, pitch) { const cp = Math.cos(pitch), fw = [-cp * Math.sin(yaw), -Math.sin(pitch), -cp * Math.cos(yaw)], rt = norm(cross(fw, Y)); return { fw, rt, up: cross(rt, fw) }; }
+const scenePts = F => F.pts || [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i & 1 ? F.hi[0] : F.lo[0], i & 2 ? F.hi[1] : F.lo[1], i & 4 ? F.hi[2] : F.lo[2]]);
+function camFit(F, yaw, pitch, asp, c) {     // distance minimale depuis la direction (yaw, pitch), visée sur c
+  const { fw, rt, up } = camBasis(yaw, pitch), ty = Math.tan(FOV / 2) * .97, tx = ty * asp;
+  let d = 0;
+  for (const q of scenePts(F)) { const r = sub(q, c), z = dot(r, fw); d = Math.max(d, Math.abs(dot(r, rt)) / tx - z, Math.abs(dot(r, up)) / ty - z); }
+  return d;
+}
+function camAim(F, asp, yaw, pitch) {        // point visé qui centre l'image de la scène vue depuis (yaw, pitch) (la perspective grossit l'avant)
+  const { fw, rt, up } = camBasis(yaw, pitch);
+  let c = mul(F.pts.reduce(add, [0, 0, 0]), 1 / F.pts.length);
+  for (let k = 0; k < 6; k++) {
+    const d = camFit(F, yaw, pitch, asp, c);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of scenePts(F)) {
+      const r = sub(q, c), w = d + dot(r, fw), x = dot(r, rt) / w, y = dot(r, up) / w;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    c = add(c, add(mul(rt, (x0 + x1) / 2 * d), mul(up, (y0 + y1) / 2 * d)));
+  }
+  return c;
+}
+function camFrame(F, asp) {                  // visée et distance, recalculées si la scène ou la forme de la vue change
+  if (F.asp === asp && F.vueR === vueR) return;
+  F.asp = asp; F.vueR = vueR; F.pts = S.inp === 'trans' ? cadreMoteur(motGeo(vueR)) : cadreBM(refP());
+  F.aim = camAim(F, asp, CAM_ISO.yaw, CAM_ISO.pitch); F.aimF = camAim(F, asp, 0, 0);
+  F.dist = Math.max(camFit(F, CAM_ISO.yaw, CAM_ISO.pitch, asp, F.aim), camFit(F, 0, 0, asp, F.aim));
+  F.zoomF = camFit(F, 0, 0, asp, F.aimF) / F.dist;   // vue de face : son propre centrage et son propre zoom
+}
+function camEye(F) {
+  const d = camDist * cam.zoom, cp = Math.cos(cam.pitch), tgt = add(F.aim || F.c, cam.pan);
+  return { tgt, eye: [tgt[0] + d * cp * Math.sin(cam.yaw), tgt[1] + d * Math.sin(cam.pitch), tgt[2] + d * cp * Math.cos(cam.yaw)] };
+}
+function overlay3D(ctx, W, H, C) {   // aide et trièdre, dessinés par-dessus la vue WebGL
+  label(ctx, W < 480 ? 'Glisser : tourner · molette ou pincer : zoom' : 'Glisser : tourner · clic droit : déplacer · molette : zoom · double-clic : réinitialiser', W - 10, H - 12, C, 'right', '11.5px system-ui, sans-serif', C.muted);
+  const V = GL3.V, rt = [V[0], V[4], V[8]], up = [V[1], V[5], V[9]], o = [30, H - 28];
+  ctx.lineWidth = 1.4;
+  for (const [ax, nm] of S.inp === 'trans' ? [[Y, 'x₀'], [[-1, 0, 0], 'y₀'], [Z, 'z₀']] : [[X, 'x₀'], [Y, 'y₀'], [Z, 'z₀']]) {
+    const d = [dot(ax, rt), -dot(ax, up)], tip = [o[0] + d[0] * 24, o[1] + d[1] * 24];
+    ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted; seg(ctx, o, tip);
+    if (Math.hypot(d[0], d[1]) > .15) arrowHead(ctx, tip, d, 6);
+    label(ctx, nm, o[0] + d[0] * 36, o[1] + d[1] * 36, C, 'center', 'italic 12px Cambria, serif', C.muted);
+  }
+}
+function gl3Off() { GL3 = null; $('v3dgl').hidden = true; $('v3d').parentNode.classList.add('nogl'); }
+function draw3D() {
+  if (GL3 === undefined) {
+    let E = null;
+    try { E = makeGL3($('v3dgl')); } catch (e) { console.warn(e); }
+    if (E) { GL3 = E; $('v3dgl').addEventListener('webglcontextlost', ev => { ev.preventDefault(); gl3Off(); dirty = true; }); } else gl3Off();
+  }
+  if (GL3) { try { draw3DGL(); return; } catch (e) { console.error('Vue 3D WebGL :', e); gl3Off(); } }
+  draw3DCanvas();
+}
+
+// ---------- Scène 3D de la bielle-manivelle : pièces dans le repère de leur solide ----------
+// Seule la manivelle dépend de R : bâti, chemise et piston sont dimensionnés pour vueR, les sections (m) aussi.
+function chemiseBM(p) {   // début de la chemise : assez loin pour que la bielle inclinée ne la touche jamais
+  const xB = xPMB(p), h = .61 * p.R - .09 * p.R; let x = xB - .12 * p.R;
+  for (let i = 0; i < 180; i++) { const g = kin(i / 90 * Math.PI, p), t = Math.abs(Math.tan(g.beta)); if (t > .01) x = Math.max(x, g.x - h / t); }
+  return Math.min(x, xB + .35 * p.R);
+}
+function sceneBM() {
+  const { L, e } = S, R = vueR, m = R / 1.5, t = 0.12 * R, xH = xPMH(refP()), C = colors();
+  const c0 = rgb(C.c0), c1 = rgb(C.c1), c2 = rgb(C.c2), c3 = rgb(C.c3), st = rgb(C.steel);
+  const rc = .63 * R, rp = .56 * R, hb = .16 * R, yb = Math.min(-1.55 * R, e - rc - .2 * R);
+  const xa = -1.75 * R, xb = xH + .62 * R, za = -6 * t, zb = Math.max(.95 * R, rc + .3 * R);
+  const xc0 = chemiseBM(refP()), xc1 = xH + .36 * R, zw0 = -1.6 * t, zw1 = -.6 * t, zp0 = -4.2 * t, zp1 = -2.7 * t;
+  const P = [], put = (body, geo, col, o) => P.push(Object.assign({ body, geo, col }, o));
+  const BATI = { spec: .14, shin: 22 }, PAINT = { spec: .3, shin: 45 }, STEEL = { spec: .65, shin: 80 };
+  const atA = M4.rz(0, [S.R, 0, 0]);
+  // bâti 0 : semelle, palier du pivot (O, z₀), chemise transparente (glissière de direction x₀) sur deux berceaux
+  put(0, gXf(gExtrude(rrect(xa, -zb, xb, -za, .14 * R), 0, hb), ALONG_Y([0, yb - hb, 0])), c0, BATI);
+  const wp = .46 * R;
+  put(0, gExtrude([[-wp, yb], [wp, yb], ...gArc([0, 0], wp, 0, Math.PI)], zp0, zp1), c0, BATI);
+  put(0, gBox([0, yb + .07 * R, (zp0 + zp1) / 2], .75 * R, .07 * R, (zp1 - zp0) / 2 + .35 * t), c0, BATI);
+  put(0, gLathe([[.17 * R, zp0 - .2 * t], [.3 * R, zp0 - .2 * t], [.3 * R, zp1 + .2 * t], [.17 * R, zp1 + .2 * t], [.17 * R, zp0 - .2 * t]]), st, STEEL);   // bague du palier
+  const ws = .46 * R, aR = Math.acos(ws / rc);
+  for (const xs of [xc0 + .32 * R, xc1 - .32 * R])
+    put(0, gXf(gExtrude([[-ws, yb], [ws, yb], ...gArc([0, e], rc, -aR, -Math.PI + aR)], -.08 * R, .08 * R), M4.axes([0, 0, 1], [0, 1, 0], [-1, 0, 0], [xs, 0, 0])), c0, BATI);
+  put(0, gXf(gLathe([[rc, xc0], [rc, xc1]], 64), ALONG_X([0, e, 0])), [150, 175, 200], { alpha: .16, spec: .5, shin: 60, layer: 1 });
+  for (const [x0, x1] of [[xc0, xc0 + .1 * R], [xc1 - .1 * R, xc1]])   // brides aux deux bouts de la chemise
+    put(0, gXf(gLathe([[rc - .02 * R, x0], [rc + .13 * R, x0], [rc + .15 * R, x0 + .02 * R], [rc + .15 * R, x1 - .02 * R], [rc + .13 * R, x1], [rc - .02 * R, x1], [rc - .02 * R, x0]], 64), ALONG_X([0, e, 0])), c0, { ...BATI, shadow: false });
+  // manivelle 1 : arbre (pivot O), bague d'arrêt, flasque avec contrepoids, moyeu, maneton (pivot A) et rondelle
+  put(1, gLathe([[0, zp0 - .75 * t], [.14 * m, zp0 - .75 * t], [.17 * m, zp0 - .62 * t], [.17 * m, zw0 + .05 * t], [0, zw0 + .05 * t]], 40), st, STEEL);
+  put(1, gLathe([[0, zp0 - .5 * t], [.24 * m, zp0 - .5 * t], [.24 * m, zp0 - .28 * t], [0, zp0 - .28 * t]], 40), st, STEEL);
+  put(1, gExtrude(hull2(S.R + .5 * m, .42 * m, .28 * m, -.5 * m), zw0, zw1), c1, PAINT);
+  put(1, gLathe([[0, zw0 - .14 * t], [.3 * m, zw0 - .14 * t], [.3 * m, zw1 + .1 * t], [0, zw1 + .1 * t]]), c1, PAINT);
+  put(1, gXf(gLathe([[0, zw0], [.235 * m, zw0], [.235 * m, zw1 + .1 * t], [0, zw1 + .1 * t]]), atA), c1, PAINT);
+  put(1, gXf(gLathe([[0, zw1], [.19 * m, zw1], [.19 * m, .86 * t], [.16 * m, .95 * t], [0, .95 * t]], 40), atA), st, STEEL);
+  put(1, gXf(gLathe([[.19 * m, .47 * t], [.28 * m, .47 * t], [.28 * m, .62 * t], [.19 * m, .62 * t], [.19 * m, .47 * t]], 40), atA), st, STEEL);
+  // bielle 2 (repère : origine en A, x₂ vers B) : yeux A et B reliés par un corps effilé
+  put(2, gExtrude(link2(L, .36 * m, .22 * m, .14 * m, .1 * m, .12 * m), -.45 * t, .45 * t), c2, PAINT);
+  // piston 3 (origine en B) : gorges de segments côté tête, et son axe (pivot B)
+  const pr = [[0, -.35 * R], [rp - .03 * R, -.35 * R], [rp, -.32 * R]];
+  for (const z of [.3 * R, .39 * R, .48 * R]) pr.push([rp, z], [rp - .03 * R, z], [rp - .03 * R, z + .04 * R], [rp, z + .04 * R]);
+  pr.push([rp, .57 * R], [rp - .03 * R, .6 * R], [0, .6 * R]);
+  put(3, gXf(gLathe(pr, 64), ALONG_X([0, 0, 0])), c3, { spec: .35, shin: 50, alpha: S.transp ? .42 : 1 });
+  put(3, gLathe([[0, -.5 * R], [.08 * R, -.5 * R], [.1 * R, -.48 * R], [.1 * R, .48 * R], [.08 * R, .5 * R], [0, .5 * R]], 32), st, STEEL);
+  const lo = [xa, yb - hb, za], hi = [xb, Math.max(1.35 * R, e + rc + .1 * R), zb];
+  return { parts: P, frame: { lo, hi, c: mul(add(lo, hi), .5), r: .5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), floor: yb - hb } };
+}
+function cadreBM({ R, L, e }) {   // points à garder dans la vue pour un rayon R (mêmes cotes que sceneBM)
+  const p = { R, L, e }, t = 0.12 * R, xH = xPMH(p), rc = .63 * R, hb = .16 * R, yb = Math.min(-1.55 * R, e - rc - .2 * R);
+  const xa = -1.75 * R, xb = xH + .62 * R, za = -6 * t, zb = Math.max(.95 * R, rc + .3 * R), xc0 = chemiseBM(p), xc1 = xH + .36 * R, pts = [];
+  for (let i = 0; i < 8; i++) pts.push([i & 1 ? xb : xa, i & 2 ? yb : yb - hb, i & 4 ? zb : za]);   // semelle
+  for (let i = 0; i < 16; i++) { const u = i / 16 * TAU, x = 1.3 * R * Math.cos(u), y = 1.3 * R * Math.sin(u); pts.push([x, y, -1.8 * t], [x, y, t]); }   // disque balayé par la manivelle
+  for (let i = 0; i < 12; i++) { const u = i / 12 * TAU, y = e + (rc + .15 * R) * Math.cos(u), z = (rc + .15 * R) * Math.sin(u); pts.push([xc0, y, z], [xc1, y, z]); }   // brides de la chemise
+  return pts;
+}
+function draw3DGL() {
+  const ov = fit($('v3d')); if (!ov) return;
+  const { ctx, W, H } = ov, C = colors();
+  const mo = S.inp === 'trans', key = [mo, S.R, S.L, S.e, S.transp, vueR].join('|');
+  if (key !== gl3Key) { const sc = mo ? sceneMoteur() : sceneBM(); GL3.setParts(sc.parts); gl3F = sc.frame; gl3Key = key; }
+  const F = gl3F, g = kin(S.theta), asp = W / H, t = 0.12 * vueR;
+  camFrame(F, asp); camDist = F.dist;
+  const v = camEye(F);
+  // positions des solides : 1 tourne de α autour de (O, z₀) ; 2 tourne de β autour de (A, z₀) ; 3 glisse de x selon x₀
+  GL3.render({ W, H, dpr: Math.min(2, window.devicePixelRatio || 1), eye: v.eye, tgt: v.tgt, fov: FOV, c: F.c, r: F.r, floor: F.floor,
+    extra: mo ? [motHatch] : [], bodies: mo ? { 1: M4.rz(S.theta), 2: M4.rz(g.beta, [-g.A[1], g.A[0], 0]), 3: M4.rz(0, [-S.e, g.x, 0]) } : { 1: M4.rz(S.theta), 2: M4.rz(g.beta, [g.A[0], g.A[1], 0]), 3: M4.rz(0, [g.x, S.e, 0]) } });
+  ctx.clearRect(0, 0, W, H);
+  if (mo) explosion(ctx, v);
+  for (const [nm, p] of mo ? v.eye[2] < v.tgt[2] ? [] : [['O', [0, 0, -.24 * vueR]], ['A', [-g.A[1], g.A[0], .28 * vueR]], ['B', [-S.e, g.x, vueR]]] : [['O', [0, 0, -.4 * t]], ['A', [g.A[0], g.A[1], .95 * t]], ['B', [g.x, S.e, .6 * vueR]]]) { const q = GL3.proj(p); if (q[2] > 0) label(ctx, nm, q[0] + 10, q[1] - 10, C); }
+  overlay3D(ctx, W, H, C);
+}
+
+// ---------- Courbe ----------
+function nice(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), r = x / p; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * p; }
+let plotBox = null;
+function drawPlotPiston() {   // loi entrée-sortie inverse : α en fonction de d (deux branches : descente, remontée)
+  const F = fit($('plot')); if (!F) return;
+  const { ctx, W, H } = F, C = colors();
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+  const m = { l: 60, r: 14, t: 26, b: 32 }, pw = W - m.l - m.r, ph = H - m.t - m.b, c = xPMH() - xPMB();
+  plotBox = { m, pw, ph, c };
+  const Xp = d => m.l + d / c * pw, Yp = t => m.t + (360 - t) / 360 * ph;
+  ctx.lineWidth = 1; ctx.font = '11.5px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  for (let t = 0; t <= 360; t += 45) { ctx.strokeStyle = C.grid; seg(ctx, [m.l, Yp(t)], [W - m.r, Yp(t)]); ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(t + '°', m.l - 6, Yp(t)); }
+  const st = nice(c / 6); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let d = 0; d <= c + 1e-9; d += st) { ctx.strokeStyle = C.grid; seg(ctx, [Xp(d), m.t], [Xp(d), m.t + ph]); ctx.fillStyle = C.muted; ctx.fillText(f(d, d % 1 ? 1 : 0), Xp(d), m.t + ph + 6); }
+  ctx.strokeStyle = C.line; ctx.strokeRect(m.l, m.t, pw, ph);
+  const { tH, tB } = deadAngles();
+  for (const [u0, nm, col] of [[0, 'descente (PMH → PMB)', C.c3], [.5, 'remontée (PMB → PMH)', C.c1]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath();
+    let prev = null;
+    for (let i = 0; i <= 180; i++) {
+      const u = u0 + i / 360, th = thetaFromPiston(Math.min(u, u0 + .4999)), d = xPMH() - kin(th).x, q = [Xp(d), Yp(th / DEG)];
+      if (prev && Math.abs(q[1] - prev[1]) > ph / 2) ctx.moveTo(...q); else if (prev) ctx.lineTo(...q); else ctx.moveTo(...q);
+      prev = q;
+    }
+    ctx.stroke();
+    const tm = thetaFromPiston(u0 + .25), dm = xPMH() - kin(tm).x;
+    label(ctx, nm, Xp(dm) + 8, Yp(tm / DEG) + (u0 ? 12 : -12), C, 'left', '600 11.5px system-ui', col);
+  }
+  for (const [t, nm] of [[tH, 'PMH'], [tB, 'PMB']]) { const d = xPMH() - kin(t).x; label(ctx, nm + (pw > 420 ? ' · point mort' : ''), Xp(d) + (d < c / 2 ? 6 : -6), Yp(mod(t) / DEG) + (d < c / 2 ? -12 : 12), C, d < c / 2 ? 'left' : 'right', '600 11px system-ui', C.muted); }
+  const th = mod(S.theta), dv = xPMH() - kin(th).x, col = mod1(S.u) < .5 ? C.c3 : C.c1;
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); seg(ctx, [Xp(dv), m.t], [Xp(dv), m.t + ph]); ctx.setLineDash([]);
+  ctx.fillStyle = col; ctx.strokeStyle = C.paper; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(Xp(dv), Yp(th / DEG), 5, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.textBaseline = 'middle';
+  label(ctx, 'α (°) sortie', m.l, 12, C, 'left', '600 12px system-ui', C.muted);
+  label(ctx, 'd = ' + f(dv) + ' mm  →  α = ' + f(th / DEG, 1) + '°', W - m.r, 12, C, 'right', '600 12px system-ui', col);
+  label(ctx, 'd (mm) : entrée, déplacement du piston depuis le PMH', m.l + pw / 2, H - 6, C, 'center', '11.5px system-ui', C.muted);
+}
+function drawPlot() {
+  if (S.inp === 'trans') return drawPlotPiston();
+  const F = fit($('plot')); if (!F) return;
+  const { ctx, W, H } = F, C = colors();
+  ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+  const m = { l: 60, r: 14, t: 26, b: 32 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  plotBox = { m, pw };
+  const ys = [], ya = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= 360; i++) {
+    const th = i * DEG, y = val(S.plot, th); ys.push(y); lo = Math.min(lo, y); hi = Math.max(hi, y);
+    if (S.approx) { const a = approx(S.plot, th); if (a !== null) { ya.push(a); lo = Math.min(lo, a); hi = Math.max(hi, a); } }
+  }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  const step = nice((hi - lo) / 5);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const dec = Math.max(0, -Math.floor(Math.log10(step)));
+  const Xp = th => m.l + th / TAU * pw, Yp = y => m.t + (hi - y) / (hi - lo) * ph;
+  ctx.lineWidth = 1; ctx.font = '11.5px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  for (let y = lo; y <= hi + step / 2; y += step) {
+    ctx.strokeStyle = Math.abs(y) < step / 1e6 ? C.muted : C.grid; seg(ctx, [m.l, Yp(y)], [W - m.r, Yp(y)]);
+    ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(f(y, dec), m.l - 6, Yp(y));
+  }
+  const xs = pw > 480 ? 30 : 90;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let d = 0; d <= 360; d += xs) {
+    ctx.strokeStyle = C.grid; seg(ctx, [Xp(d * DEG), m.t], [Xp(d * DEG), m.t + ph]);
+    ctx.fillStyle = C.muted; ctx.fillText(d + '°', Xp(d * DEG), m.t + ph + 6);
+  }
+  ctx.strokeStyle = C.line; ctx.strokeRect(m.l, m.t, pw, ph);
+  if (ya.length) {
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ya.forEach((y, i) => i ? ctx.lineTo(Xp(i * DEG), Yp(y)) : ctx.moveTo(Xp(0), Yp(y))); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const col = S.plot === 'b' ? C.c2 : C.c3;
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); ys.forEach((y, i) => i ? ctx.lineTo(Xp(i * DEG), Yp(y)) : ctx.moveTo(Xp(0), Yp(y))); ctx.stroke();
+  // marqueur α courant
+  const th = mod(S.theta), yv = val(S.plot, th);
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+  seg(ctx, [Xp(th), m.t], [Xp(th), m.t + ph]); ctx.setLineDash([]);
+  ctx.fillStyle = col; ctx.strokeStyle = C.paper; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(Xp(th), Yp(yv), 5, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.textBaseline = 'middle';
+  label(ctx, UNITS[S.plot], m.l, 12, C, 'left', '600 12px system-ui', C.muted);
+  label(ctx, 'α = ' + angTxt(th / DEG) + '  →  ' + UNITS[S.plot].split(' ')[0] + ' = ' + f(yv, S.plot === 'x' || S.plot === 'd' ? 2 : S.plot === 'b' ? 2 : 2), W - m.r, 12, C, 'right', '600 12px system-ui', col);
+}
+
+// ---------- Valeurs / tableau / calcul ----------
+// Angle saisi au clavier : le champ montre l'angle exact à l'arrêt (3 décimales au plus), 1 décimale pendant l'animation.
+// Il n'est réécrit que si l'angle change : ce qu'on est en train de taper n'est pas effacé.
+function showAng(id, deg) {
+  const el = $(id), t = S.playing ? deg.toFixed(1) : String(+deg.toFixed(3));
+  if (el.dataset.t !== t) el.value = el.dataset.t = t;
+}
+function angTxt(deg) {
+  const n = S.playing ? 1 : (String(+deg.toFixed(3)).split('.')[1] || '').length;
+  return f(deg, Math.max(1, n)) + '°';
+}
+function onAng(id, set) {
+  const el = $(id);
+  el.addEventListener('focus', () => { if (S.playing) { S.playing = false; updateLive(); } });
+  el.addEventListener('change', () => { const v = parseNum(el.value); delete el.dataset.t; S.playing = false; if (isFinite(v)) set(v); dirty = true; });
+}
+function updateLive() {
+  const th = mod(S.theta), g = kin(th), w = omega();
+  $('lvTh').textContent = S.inp === 'trans' ? f(th / DEG, 1) + '°' : angTxt(th / DEG);
+  $('lvX').textContent = f(g.x) + ' mm';
+  $('lvD').textContent = f(xPMH() - g.x) + ' mm';
+  $('lvB').textContent = f(g.beta / DEG) + '°';
+  $('lvV').textContent = f(w * g.dx / 1000) + ' m/s';
+  $('lvA').textContent = f(w * w * d2x(th) / 1000, 1) + ' m/s²';
+  $('lvC').textContent = f(xPMH() - xPMB()) + ' mm';
+  $('lvL').textContent = f(S.R / S.L, 3);
+  if (S.inp === 'trans') { $('thVal').textContent = 'd = ' + f(xPMH() - g.x) + ' mm ' + (mod1(S.u) < .5 ? '↓' : '↑'); $('rTh').value = mod1(S.u) * 360; }
+  else { showAng('nTh', th / DEG); $('rTh').value = th / DEG; }
+  $('bPlay').textContent = S.playing ? '⏸ Pause' : '▶ Lecture';
+}
+function buildTable() {
+  const w = omega(); let h = '';
+  for (let d = 0; d <= 360; d += 30) {
+    const th = d * DEG, g = kin(th);
+    h += `<tr><td>${d}</td><td>${f(g.x)}</td><td>${f(xPMH() - g.x)}</td><td>${f(g.beta / DEG)}</td><td>${f(w * g.dx / 1000)}</td><td>${f(w * w * d2x(th) / 1000, 1)}</td></tr>`;
+  }
+  $('tbl').innerHTML = h;
+  $('tblNote').textContent = `R = ${fp(S.R)} mm, L = ${fp(S.L)} mm, e = ${fp(S.e)} mm, N = ${fp(S.N)} tr/min`;
+}
+
+// ---------- Contrôles ----------
+function syncInputs() {
+  for (const k of ['R', 'L', 'e']) { $('n' + k).value = S[k]; $('r' + k).value = S[k]; }
+  $('nN').value = S.N;
+  $('rAnim').value = S.anim; $('animVal').textContent = S.anim + ' tr/min';
+}
+function paramsChanged() { buildTable(); if (S.inp === 'trans') S.theta = thetaFromPiston(S.u); dirty = true; }
+function setParam(k, raw) {
+  const v = parseNum(raw);
+  const w = $('warn');
+  if (!isFinite(v)) { syncInputs(); return; }
+  const trial = { ...S, [k]: v };
+  if (k === 'R' && v <= 0 || k === 'L' && v <= 0) { w.textContent = 'R et L doivent être positifs.'; w.hidden = false; syncInputs(); return; }
+  if (trial.L <= trial.R + Math.abs(trial.e)) {
+    w.textContent = `Assemblage impossible : il faut L > R + |e| (ici ${fp(trial.L)} ≤ ${fp(trial.R + Math.abs(trial.e))}).`;
+    w.hidden = false; syncInputs(); return;
+  }
+  const no = S.inp === 'trans' ? motCheck(trial) : '';
+  if (no) { w.textContent = no; w.hidden = false; syncInputs(); return; }
+  w.hidden = true; S[k] = v; syncInputs(); paramsChanged();
+}
+for (const k of ['R', 'L', 'e']) {
+  $('r' + k).addEventListener('input', ev => setParam(k, ev.target.value));
+  $('n' + k).addEventListener('change', ev => setParam(k, ev.target.value));
+}
+$('nN').addEventListener('change', ev => { const v = parseNum(ev.target.value); if (isFinite(v) && v >= 0) { S.N = v; paramsChanged(); } else syncInputs(); });
+$('bPlay').addEventListener('click', () => { S.playing = !S.playing; dirty = true; });
+function stepIn(k) {   // ±1° de manivelle, ou ±1/360 d'aller-retour du piston
+  S.playing = false;
+  if (S.inp === 'trans') { S.u = mod1(S.u + k / 360); S.theta = thetaFromPiston(S.u); } else S.theta = mod(S.theta + k * DEG);
+  dirty = true;
+}
+$('bM').addEventListener('click', () => stepIn(-1));
+$('bP').addEventListener('click', () => stepIn(1));
+$('rTh').addEventListener('input', ev => {
+  S.playing = false; const v = parseFloat(ev.target.value);
+  if (S.inp === 'trans') { S.u = mod1(v / 360); S.theta = thetaFromPiston(S.u); } else S.theta = mod(v * DEG);
+  dirty = true;
+});
+onAng('nTh', v => { S.theta = mod(v * DEG); });
+function inputUI() {
+  const tr = S.inp === 'trans';
+  document.body.classList.toggle('moteur', tr);
+  Object.assign(CAM_ISO, tr ? { yaw: -0.5, pitch: 0.2 } : { yaw: -0.55, pitch: 0.42 }); camReset(false);
+  $('inNote').hidden = !tr; $('sPlot').hidden = tr; $('lApprox').style.display = tr ? 'none' : '';
+  $('thLab').textContent = tr ? 'Piston' : 'Angle α'; $('thVal').hidden = !tr; $('thBox').hidden = tr;
+  $('bM').textContent = tr ? '◀' : '−1°'; $('bP').textContent = tr ? '▶' : '+1°';
+  $('ltTh').textContent = tr ? 'α (sortie)' : 'α (entrée)'; $('ltX').textContent = tr ? 'x = OB (entrée)' : 'x = OB (sortie)';
+  $('plot').title = tr ? 'Cliquer pour placer le piston à cette position' : 'Cliquer pour placer le mécanisme à cet angle';
+}
+$('sIn').addEventListener('change', ev => {
+  S.inp = ev.target.value; $('warn').hidden = true;
+  if (S.inp === 'trans') {
+    if (motCheck(S)) {   // ramène R, L, e dans les proportions représentables
+      S.e = clamp(S.e, -.35 * S.R, .35 * S.R); S.L = clamp(S.L, 2.5 * S.R + Math.abs(S.e), 6 * S.R); syncInputs(); buildTable();
+    }
+    S.u = pistonFromTheta(mod(S.theta)); S.theta = thetaFromPiston(S.u); }
+  inputUI(); dirty = true;
+});
+$('rAnim').addEventListener('input', ev => { S.anim = +ev.target.value; $('animVal').textContent = S.anim + ' tr/min'; });
+$('cApprox').addEventListener('change', ev => { S.approx = ev.target.checked; dirty = true; });
+$('sPlot').addEventListener('change', ev => { S.plot = ev.target.value; dirty = true; });
+const folds = document.querySelectorAll('.folds details.fold');
+folds.forEach(d => d.addEventListener('toggle', () => { dirty = true; }));
+$('bAll').addEventListener('click', () => folds.forEach(d => { d.open = true; }));
+$('bNone').addEventListener('click', () => folds.forEach(d => { d.open = false; }));
+document.querySelectorAll('button.fs').forEach(b => b.addEventListener('click', () => {
+  const card = $(b.dataset.target).closest('.card');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (card.requestFullscreen) card.requestFullscreen();
+}));
+document.addEventListener('fullscreenchange', () => {
+  document.querySelectorAll('button.fs').forEach(b => { b.textContent = document.fullscreenElement ? '✕ Quitter' : '⛶ Plein écran'; });
+  dirty = true;
+});
+window.addEventListener('resize', () => { dirty = true; });
+$('bFace').addEventListener('click', () => camReset(true));
+$('bIso').addEventListener('click', () => camReset(false));
+
+// caméra : glisser = tourner (avec élan), clic droit / Maj + glisser / deux doigts = déplacer, molette / pincer = zoom
+const cv3 = $('v3d'), ptrs = new Map();
+let spin = null;   // vitesse de rotation mesurée pendant le glisser
+function panBy(dx, dy) {
+  const k = 2 * camDist * cam.zoom * Math.tan(FOV / 2) / Math.max(1, cv3.clientHeight), cp = Math.cos(cam.pitch);
+  const fw = [-cp * Math.sin(cam.yaw), -Math.sin(cam.pitch), -cp * Math.cos(cam.yaw)], rt = norm(cross(fw, Y)), up = cross(rt, fw);
+  cam.pan = add(cam.pan, add(mul(rt, -dx * k), mul(up, dy * k))); camGoal.pan = cam.pan.slice(); dirty3 = true;
+}
+cv3.addEventListener('pointerdown', ev => {
+  cv3.setPointerCapture(ev.pointerId); camHold();
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, pan: ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey });
+  spin = { vy: 0, vp: 0, t: performance.now(), n: 0 };
+});
+cv3.addEventListener('pointermove', ev => {
+  const p = ptrs.get(ev.pointerId); if (!p) return;
+  const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+  if (ptrs.size === 1) {
+    if (p.pan) panBy(dx, dy);
+    else {
+      const now = performance.now(), dt = Math.max(8, now - (spin ? spin.t : now)) / 1000, a = -dx * .008, b = dy * .008;
+      cam.yaw += a; cam.pitch = clamp(cam.pitch + b, -1.45, 1.45);
+      spin = spin ? { vy: .5 * spin.vy + .5 * a / dt, vp: .5 * spin.vp + .5 * b / dt, t: now, n: spin.n + 1 } : { vy: 0, vp: 0, t: now, n: 0 };
+      camGoal.yaw = cam.yaw; camGoal.pitch = cam.pitch; dirty3 = true;
+    }
+  } else {
+    let q = null; for (const [id, o] of ptrs) if (id !== ev.pointerId) q = o;
+    const d0 = Math.hypot(p.x - q.x, p.y - q.y), d1 = Math.hypot(ev.clientX - q.x, ev.clientY - q.y);
+    if (d0 > 8 && d1 > 8) { cam.zoom = clamp(cam.zoom * d0 / d1, .3, 3); camGoal.zoom = cam.zoom; }
+    panBy(dx / 2, dy / 2); spin = null;
+  }
+  p.x = ev.clientX; p.y = ev.clientY;
+});
+function ptrUp(ev) {
+  const p = ptrs.get(ev.pointerId); if (!p) return;
+  ptrs.delete(ev.pointerId);
+  if (!ptrs.size && spin && spin.n > 2 && !p.pan && performance.now() - spin.t < 80)   // élan : la rotation continue un peu puis s'arrête en douceur
+    camTo({ yaw: cam.yaw + clamp(spin.vy * .15, -.7, .7), pitch: clamp(cam.pitch + clamp(spin.vp * .15, -.3, .3), -1.45, 1.45) });
+  if (ptrs.size) spin = null;
+}
+cv3.addEventListener('pointerup', ptrUp);
+cv3.addEventListener('pointercancel', ptrUp);
+cv3.addEventListener('contextmenu', ev => ev.preventDefault());
+cv3.addEventListener('wheel', ev => { ev.preventDefault(); camTo({ zoom: clamp(camGoal.zoom * Math.exp(ev.deltaY * (ev.deltaMode ? 33 : 1) * .0012), .3, 3) }); }, { passive: false });
+cv3.addEventListener('dblclick', () => camReset(false));
+
+$('plot').addEventListener('pointerdown', ev => {
+  if (!plotBox) return;
+  const r = ev.currentTarget.getBoundingClientRect();
+  const u = (ev.clientX - r.left - plotBox.m.l) / plotBox.pw;
+  if (u < 0 || u > 1) return;
+  S.playing = false; dirty = true;
+  if (S.inp === 'trans') {   // position d cliquée ; branche (descente ou remontée) : la plus proche du clic
+    const w = Math.acos(1 - 2 * u) / TAU, ty = 360 - (ev.clientY - r.top - plotBox.m.t) / plotBox.ph * 360;
+    const cand = [w, 1 - w].map(v => ({ v, t: thetaFromPiston(v) / DEG }));
+    const best = cand.sort((p, q) => Math.abs(p.t - ty) - Math.abs(q.t - ty))[0];
+    S.u = best.v; S.theta = thetaFromPiston(S.u); return;
+  }
+  S.theta = mod(u * TAU);
+});
+
+new ResizeObserver(() => { dirty = true; }).observe(document.body);
+
+/* ======================= Entrée par le piston : même mécanisme R, L, e, en position verticale =======================
+   x₀ vers le haut, y₀ vers la gauche, z₀ vers l'observateur. Vue 3D : bâti coupé en deux, piston, bielle et vilebrequin entiers. */
+const lerp = (a, b, t) => a + (b - a) * t;
+const bez = (a, b, c, d, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, s = 1 - t; o.push([0, 1].map(j => s * s * s * a[j] + 3 * s * s * t * b[j] + 3 * s * t * t * c[j] + t * t * t * d[j])); } return o; };
+function motGeo(R = S.R) {   // géométrie (mm) : u vers la droite, v vers le haut, O en (0, 0)
+  const p = { R, L: S.L, e: S.e }, u0 = -S.e, xH = xPMH(p), xB = xPMB(p), b = R, b1 = 1.09 * R, hc = .62 * R, hs = .5 * R;
+  const vd = xH + hc + .02 * R, vL = xB - .35 * R, vf = -.5 * R, vc = vL - .9 * R, ci = 1.72 * R, co = 1.98 * R, wo = 1.5 * R, Rcw = Math.min(1.3 * R, xB - hs - .08 * R);
+  const side = s => {
+    const cav = bez([u0 + s * b1, vL], [u0 + s * 1.4 * R, vL], [s * ci, vc + .45 * R], [s * ci, vc]);
+    const ext = [[s * co, vf], ...bez([s * co, vc + .2 * R], [s * co, vc + .55 * R], [u0 + s * wo, vL - .1 * R], [u0 + s * wo, vL + .25 * R]), [u0 + s * wo, vd]];
+    return { cav, ext, bloc: [[u0 + s * b1, vd], ...cav, [s * ci, vf], ...ext], chem: [[u0 + s * b, vd], [u0 + s * b1, vd], [u0 + s * b1, vL - .06 * R], [u0 + s * b, vL - .06 * R]] };
+  };
+  const bac = (w, y, r) => [[-w, vf], ...gArc([-w + r, y + r], r, Math.PI, 1.5 * Math.PI), ...gArc([w - r, y + r], r, 1.5 * Math.PI, TAU), [w, vf]];
+  const G = { R, u0, b, hc, vd, vL, vf, co, wo, Rcw, xH, xB, A: side(-1), E: side(1), cartE: bac(co, -1.8 * R, .5 * R), cartI: bac(ci, -1.55 * R, .4 * R) };
+  G.cart = [...G.cartE, ...G.cartI.slice().reverse()]; G.cavite = [...G.A.cav, [-ci, vf], ...G.cartI, [ci, vf], ...G.E.cav.slice().reverse()];
+  G.vil = [...gArc([0, S.R], .36 * R, -.25, Math.PI + .25), ...gArc([0, 0], Rcw, Math.PI + .42, TAU - .42)];   // joue de vilebrequin + contrepoids
+  G.evid = [[.6 * R, .1 * R], [S.L - .45 * R, .065 * R], [S.L - .45 * R, -.065 * R], [.6 * R, -.1 * R]];       // évidement de la bielle
+  G.bie = link2(S.L, .42 * R, .25 * R, .2 * R, .13 * R, .16 * R);
+  return G;
+}
+
+// ---- pièces 3D
+const gQuad = q => ({ p: q.map(o => o.p), n: q.map(o => o.n), f: norm(q.reduce((s, o) => add(s, o.n), [0, 0, 0])) });
+function gFlat(ol, z, sg = 1) {               // face plane d'un contour quelconque
+  ol = gClean(ol); let ar = 0; for (let i = 0; i < ol.length; i++) { const a = ol[i], b = ol[(i + 1) % ol.length]; ar += a[0] * b[1] - b[0] * a[1]; }
+  if (ar < 0) ol = ol.slice().reverse();
+  const n = [0, 0, sg]; return [{ p: ol.map(q => [q[0], q[1], z]), n: ol.map(() => n), f: n, t: earclip(ol) }];
+}
+function gStrip(pts, z0, z1, sg) {            // paroi le long d'une ligne ; sg = +1 : normale à droite du parcours
+  pts = gClean(pts); const en = [], G = [], sm = (u, v) => v && dot(u, v) > .85 ? norm(add(u, v)) : u;
+  for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; en.push([sg * (b[1] - a[1]) / l, -sg * (b[0] - a[0]) / l, 0]); }
+  en.forEach((e, i) => { const a = pts[i], b = pts[i + 1], na = sm(e, en[i - 1]), nb = sm(e, en[i + 1]); G.push({ p: [[...a, z0], [...b, z0], [...b, z1], [...a, z1]], n: [na, nb, nb, na], f: e }); });
+  return G;
+}
+function gHalfWall(u0, r, v0, vt, sg = -1, N = 36) {   // demi-cylindre vertical (z < 0) de v0 à vt(u)
+  const G = [], pt = (a, top) => { const u = u0 + r * Math.cos(a); return { p: [u, top ? vt(u) : v0, -r * Math.sin(a)], n: [sg * Math.cos(a), 0, -sg * Math.sin(a)] }; };
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI, b = (i + 1) / N * Math.PI; G.push(gQuad([pt(a), pt(b), pt(b, 1), pt(a, 1)])); }
+  return G;
+}
+function hatchSegs(poly, st, z, sg = 1) {     // hachures à 45° d'une face coupée
+  const o = [], c = poly.map(q => q[1] - sg * q[0]), lo = Math.min(...c), hi = Math.max(...c);
+  for (let t = lo + st / 2; t < hi; t += st) {
+    const X = []; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], p = a[1] - sg * a[0] - t, q = b[1] - sg * b[0] - t; if ((p > 0) !== (q > 0)) { const s = p / (p - q); X.push([lerp(a[0], b[0], s), lerp(a[1], b[1], s)]); } });
+    X.sort((p, q) => p[0] - q[0]); for (let i = 0; i + 1 < X.length; i += 2) o.push(X[i][0], X[i][1], z, X[i + 1][0], X[i + 1][1], z);
+  }
+  return o;
+}
+let motHatch = null;
+function sceneMoteur() {   // comme sceneBM : seul le rayon de manivelle dépend de R
+  const G = motGeo(vueR), R = G.R, C = colors(), c0 = rgb(C.c0), c1 = rgb(C.c1), c2 = rgb(C.c2), c3 = rgb(C.c3), st = rgb(C.steel), P = [], put = (body, geo, col, o) => P.push(Object.assign({ body, geo, col }, o));
+  const BATI = { spec: .14, shin: 22 }, PAINT = { spec: .3, shin: 45 }, STEEL = { spec: .65, shin: 80 }, zi = -1.06 * R, ze = -1.5 * R, Lz = (pr, n = 48) => gLathe(pr.map(p => [p[0] * R, p[1] * R]), n), sg = [];
+  const coupe = (ol, s) => { put(0, gFlat(ol, 0), c0, BATI); sg.push(...hatchSegs(ol, .16 * R, .004 * R, s)); };
+  // bâti 0 : on enlève la moitié avant ; faces coupées hachurées, cylindre, fond fermé
+  for (const q of [G.A, G.E]) { coupe(q.bloc); put(0, gFlat(q.chem, 0), [205, 212, 220], STEEL); }
+  coupe(G.cart);
+  const top = [[G.u0 - G.wo, G.vd], [G.u0 + G.wo, G.vd], [G.u0 + G.wo, G.vd + .4 * R], [G.u0 - G.wo, G.vd + .4 * R]];
+  put(0, gExtrude(top, ze, 0), c0, BATI); sg.push(...hatchSegs(top, .16 * R, .004 * R));
+  put(0, gHalfWall(G.u0, G.b, G.vL - .06 * R, () => G.vd), [205, 213, 221], { spec: .5, shin: 50 });
+  const dark = c0.map(v => v * .78); put(0, gStrip(G.cavite, zi, 0, -1), dark, BATI); put(0, gFlat(G.cavite, zi), dark, BATI);
+  put(0, [...gStrip(G.E.ext, ze, 0, 1), ...gStrip(G.A.ext, ze, 0, -1), ...gFlat([...G.E.ext, ...G.A.ext.slice().reverse()], ze, -1)], c0, BATI);
+  put(0, [...gStrip(G.cartE, ze, 0, 1), ...gFlat(G.cartE, ze, -1)], c0, BATI);
+  put(0, Lz([[.3, -1.1], [.5, -1.1], [.5, -.72], [.3, -.72]]), c0, BATI);   // palier du pivot (O, z₀)
+  // vilebrequin 1 : tourillon, joue et contrepoids, maneton
+  put(1, Lz([[0, -1.75], [.28, -1.75], [.28, -.6], [0, -.6]]), st, STEEL); put(1, gExtrude(G.vil, -.6 * R, -.29 * R), c1, PAINT); put(1, Lz([[0, -.3], [.3, -.3], [.3, -.24], [0, -.24]]), c1, PAINT);
+  put(1, gXf(Lz([[0, -.3], [.215, -.3], [.215, .25], [.19, .28], [0, .28]]), M4.rz(0, [0, S.R, 0])), st, STEEL);
+  // bielle 2 (repère : origine en A, x₂ vers B ; le vilebrequin est dessiné maneton vers le haut, d'où le quart de tour)
+  const up = M4.rz(Math.PI / 2);
+  put(2, gXf(gExtrude(G.bie, -.2 * R, .2 * R), up), c2, PAINT); put(2, gXf(gExtrude(G.evid, .19 * R, .204 * R), up), c2.map(v => v * .8), { ...PAINT, shadow: false });
+  // piston 3 (origine en B), gorges de segments et axe
+  const rp = .985, pr = [[0, -.5], [rp - .03, -.5], [rp, -.47]]; for (const y of [.28, .39, .5]) pr.push([rp, y - .02], [rp - .04, y - .02], [rp - .04, y + .02], [rp, y + .02]);
+  pr.push([rp, .59], [rp - .03, .62], [0, .62]); put(3, gXf(Lz(pr, 72), ALONG_Y([0, 0, 0])), c3, { spec: .35, shin: 50, alpha: S.transp ? .42 : 1 });
+  put(3, Lz([[0, -.9], [.17, -.9], [.17, 1], [.15, 1.02], [0, 1.02]], 36), st, STEEL);
+  if (motHatch) GL3.lineSet(motHatch, []);
+  motHatch = Object.assign(GL3.lineSet(null, sg), { col: [...c0.map(v => v * .62 / 255), .8], w: .55 });
+  const lo = [Math.min(-G.co, G.u0 - G.wo), -1.8 * R, -1.75 * R], hi = [Math.max(G.co, G.u0 + G.wo), G.vd + .4 * R, R];
+  return { parts: P, frame: { lo, hi, c: [0, (lo[1] + hi[1]) / 2, -.7 * R], r: .5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), floor: -1.8 * R } };
+}
+
+function cadreMoteur(G) {   // points à garder dans la vue pour le rayon G.R
+  const R = G.R, y1 = G.vd + .4 * R, pts = [];
+  for (const s of [-1, 1]) for (const z of [0, -1.5 * R]) pts.push([s * G.co, -1.8 * R, z], [s * G.co, G.vf, z], [G.u0 + s * G.wo, y1, z]);
+  return pts;
+}
+
+// ---- petite explosion au-dessus du piston au début de la descente (fonction de S.u seulement : avance et recule avec le curseur)
+function explosion(ctx, v) {
+  const u = mod1(S.u), T = .34, face = clamp((norm(sub(v.eye, v.tgt))[2] - .3) / .3, 0, 1); if (u >= T || !face) return;
+  const t = u / T, fade = 1 - Math.pow(t, 2.2), G = motGeo(vueR), R = G.R, cr = kin(S.theta).x + G.hc, pj = (a, b, z = 0) => GL3.proj([a, b, z]);
+  const c = pj(G.u0, G.vd), e = pj(G.u0 + R, G.vd), px = Math.hypot(e[0] - c[0], e[1] - c[1]), rnd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+  ctx.save(); ctx.beginPath();   // volume visible entre la culasse et la tête du piston
+  for (const s of [-1, 1]) { const q = pj(G.u0 + s * .99 * R, G.vd); ctx.lineTo(q[0], q[1]); }
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI, q = pj(G.u0 + .97 * R * Math.cos(a), cr, .97 * R * Math.sin(a)); ctx.lineTo(q[0], q[1]); }
+  ctx.closePath(); ctx.clip();
+  const boule = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); for (const [k, col, o] of [[0, '255,250,205', .95], [.25, '255,216,90', .8], [.6, '252,140,35', .45], [1, '225,60,15', 0]]) g.addColorStop(k, `rgba(${col},${o * a})`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+  const al = fade * face, grow = Math.sqrt(t), h = G.vd - cr;
+  boule(c[0], c[1], px * (1.1 + 1.5 * grow), al);
+  for (let i = 0; i < 13; i++) {   // volutes de flamme qui s'écartent du centre
+    const a = (rnd(i) * 1.8 - .9) * (.35 + .65 * grow), b = rnd(i + 40), q = pj(G.u0 + a * R, G.vd - b * h), w = .75 + .25 * Math.sin(u * 60 + i * 2);
+    boule(q[0], q[1], px * (.3 + .3 * rnd(i + 80) + .3 * grow) * w, al * (.75 - .4 * t));
+  }
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {   // étincelles
+    const a = (i + .5) / 16 * Math.PI, d = (.25 + 1.25 * grow * (.6 + .4 * rnd(i + 120))) * px, x = c[0] + d * Math.cos(a), y = c[1] + d * Math.sin(a), l = .1 * px;
+    ctx.strokeStyle = `rgba(255,246,190,${al})`; ctx.lineWidth = 1.8; seg(ctx, [x, y], [x + l * Math.cos(a), y + l * Math.sin(a)]);
+  }
+  ctx.restore();
+}
+
+// ---- schéma cinématique vertical
+function schemaMoteur() {
+  const F = fit($('schema')); if (!F) return;
+  const { ctx: x, W, H } = F, C = colors(), G = { ...motGeo(vueR), xH: xPMH(), xB: xPMB() }, g = kin(S.theta), Rv = vueR, vb = -1.3 * Rv, vh = xPMH(refP()) + 1.65 * Rv;
+  x.fillStyle = C.paper; x.fillRect(0, 0, W, H); x.lineCap = 'round';
+  const k = Math.min((W - 110) / (3.4 * Rv + 2 * Math.abs(S.e)), (H - 20) / (vh - vb)), ox = W / 2, oy = H / 2 + (vb + vh) / 2 * k, P = (u, v) => [ox + u * k, oy - v * k];
+  const R = G.R, O = P(0, 0), A = P(-g.A[1], g.A[0]), B = P(G.u0, g.x), it = 'italic 700 15px Cambria, serif', th = mod(S.theta), vtxt = (t, X, Y1, font, col) => { x.save(); x.translate(X, Y1); x.rotate(-Math.PI / 2); label(x, t, 0, 0, C, 'center', font, col); x.restore(); };
+  x.strokeStyle = x.fillStyle = C.muted; x.lineWidth = 1; x.setLineDash([6, 4]);
+  const top = P(0, vh - .15 * R), lf = P(-1.75 * R, 0);
+  seg(x, P(0, -1.15 * R), top); seg(x, P(1.4 * R, 0), lf); if (S.e) seg(x, P(G.u0, G.xB - .6 * R), P(G.u0, G.xH + R)); x.setLineDash([]);
+  arrowHead(x, top, [0, -1]); arrowHead(x, lf, [-1, 0]); label(x, 'x₀', top[0] + 14, top[1] + 4, C, 'center', it, C.muted); label(x, 'y₀', lf[0] - 12, lf[1] + 1, C, 'center', it, C.muted);
+  // glissière 3/0 (parois du cylindre) et pivot 1/0
+  const m = (G.xH + G.xB) / 2, pw = .5 * R, gp = .06 * R;
+  hatch(x, P(G.u0 - pw - gp, m - .75 * R), P(G.u0 - pw - gp, m + .75 * R), -1, C.c0); hatch(x, P(G.u0 + pw + gp, m - .75 * R), P(G.u0 + pw + gp, m + .75 * R), 1, C.c0);
+  x.strokeStyle = C.c0; x.lineWidth = 2; x.beginPath(); x.moveTo(O[0], O[1]); x.lineTo(O[0] - 14, O[1] + 24); x.lineTo(O[0] + 14, O[1] + 24); x.closePath(); x.stroke();
+  hatch(x, [O[0] - 22, O[1] + 24], [O[0] + 22, O[1] + 24], 1, C.c0); badge(x, '0', O[0] + 34, O[1] + 27, C.c0);
+  // cotes : x = OB à droite, course à gauche
+  const X1 = P(1.55 * R, 0)[0], X2 = P(-1.45 * R, 0)[0], yH = P(0, G.xH)[1], yB = P(0, G.xB)[1];
+  x.strokeStyle = x.fillStyle = C.ink; x.lineWidth = 1;
+  seg(x, [O[0] + 26, O[1]], [X1 + 6, O[1]]); seg(x, [B[0] + pw * k + 6, B[1]], [X1 + 6, B[1]]); seg(x, [X1, O[1]], [X1, B[1]]); arrowHead(x, [X1, B[1]], [0, -1], 7); arrowHead(x, [X1, O[1]], [0, 1], 7);
+  vtxt('x = ' + f(g.x) + ' mm', X1 + 13, (O[1] + B[1]) / 2, 'italic 600 13px system-ui', C.ink);
+  x.strokeStyle = x.fillStyle = C.muted;
+  for (const y of [yH, yB]) seg(x, [X2 - 6, y], [P(G.u0 - pw, 0)[0] - 10, y]);
+  seg(x, [X2, yH], [X2, yB]); arrowHead(x, [X2, yH], [0, -1], 6); arrowHead(x, [X2, yB], [0, 1], 6);
+  label(x, 'PMH', X2 - 10, yH, C, 'right', '600 12px system-ui', C.muted); label(x, 'PMB', X2 - 10, yB, C, 'right', '600 12px system-ui', C.muted); label(x, '0', P(G.u0 + pw + gp, 0)[0] + 16, P(0, m - .75 * R)[1] - 8, C, 'center', '700 12px system-ui', C.c0); vtxt('c = ' + f(G.xH - G.xB) + ' mm', X2 - 12, (yH + yB) / 2, '12px system-ui', C.muted);
+  // solides 3, 1, 2 et pivots
+  const pr = [B[0] - pw * k, B[1] - .62 * R * k, 2 * pw * k, 1.1 * R * k];
+  x.globalAlpha = .22; x.fillStyle = C.c3; x.fillRect(...pr); x.globalAlpha = 1; x.strokeStyle = C.c3; x.lineWidth = 2.5; x.strokeRect(...pr);
+  x.lineCap = 'round'; x.lineWidth = 5; x.strokeStyle = C.c1; seg(x, O, A); x.strokeStyle = C.c2; seg(x, A, B);
+  for (const p of [O, A, B]) { x.fillStyle = C.paper; x.strokeStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.arc(p[0], p[1], 6, 0, TAU); x.fill(); x.stroke(); }
+  // angles α = (x₀, OA) et β = (x₀, AB), sens trigonométrique
+  const rt = Math.min(.5 * R * k, 44), h = -Math.PI / 2, at = a => [Math.cos(h - a), Math.sin(h - a)];
+  x.strokeStyle = x.fillStyle = C.accent; x.lineWidth = 1.5;
+  if (th > .02) { const q = at(th); x.beginPath(); x.arc(O[0], O[1], rt, h, h - th, true); x.stroke(); arrowHead(x, [O[0] + rt * q[0], O[1] + rt * q[1]], [q[1], -q[0]], 7); }
+  const q1 = at(th / 2), q2 = at(g.beta / 2); label(x, 'α', O[0] + (rt + 12) * q1[0], O[1] + (rt + 12) * q1[1], C, 'center', it, C.accent);
+  x.strokeStyle = C.muted; x.lineWidth = 1; x.setLineDash([4, 3]); seg(x, A, [A[0], A[1] - 50]); x.setLineDash([]);
+  x.strokeStyle = C.c2; x.lineWidth = 1.5; if (Math.abs(g.beta) > .02) { x.beginPath(); x.arc(A[0], A[1], 38, h, h - g.beta, g.beta > 0); x.stroke(); }
+  label(x, 'β', A[0] + 52 * q2[0], A[1] + 52 * q2[1], C, 'center', it, C.c2);
+  const n = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * d, (b[0] - a[0]) / l * d]; }, n1 = n(O, A, 16), n2 = n(A, B, 16);
+  label(x, 'O', O[0] - 15, O[1] + 12, C); label(x, 'A', A[0] + (A[0] - O[0]) / (S.R * k) * 17, A[1] + (A[1] - O[1]) / (S.R * k) * 17, C); label(x, 'B', B[0] + 14, B[1] + 2, C);
+  badge(x, '1', lerp(O[0], A[0], .78) - n1[0], lerp(O[1], A[1], .78) - n1[1], C.c1); label(x, 'R', lerp(O[0], A[0], .42) - n1[0], lerp(O[1], A[1], .42) - n1[1], C, 'center', it, C.c1);
+  badge(x, '2', lerp(A[0], B[0], .42) + n2[0], lerp(A[1], B[1], .42) + n2[1], C.c2); label(x, 'L', lerp(A[0], B[0], .42) - n2[0], lerp(A[1], B[1], .42) - n2[1], C, 'center', it, C.c2); badge(x, '3', pr[0] + pr[2] - 13, pr[1] + 13, C.c3);
+  // entrée : translation du piston
+  const dir = mod1(S.u) < .5 ? 1 : -1, xe = B[0] + .28 * R * k, y0 = pr[1] - 10, y1 = y0 - 28; x.strokeStyle = x.fillStyle = C.c3; x.lineWidth = 3;
+  seg(x, [xe, dir > 0 ? y1 : y0], [xe, dir > 0 ? y0 - 7 : y1 + 7]); arrowHead(x, [xe, dir > 0 ? y0 : y1], [0, dir], 10); label(x, 'entrée', P(G.u0 + pw + gp, 0)[0] + 14, (y0 + y1) / 2, C, 'left', '700 12px system-ui', C.c3);
+  if (S.e) label(x, 'e = ' + fp(S.e), (O[0] + B[0]) / 2, P(0, -1.15 * R)[1] + 2, C, 'center', '12px system-ui', C.muted);
+  if (nearDead(S.theta)) label(x, 'Point mort : bielle et manivelle alignées', 12, 16, C, 'left', '700 12.5px system-ui', C.c3);
+}
+function motCheck(q) {   // proportions possibles en 3D : place pour le vilebrequin sous le piston
+  if (Math.abs(q.e) > .35 * q.R + 1e-9) return `Avec l'entrée par le piston, il faut |e| ≤ 0,35 R = ${fp(.35 * q.R)} mm.`;
+  if (q.L < 2.5 * q.R + Math.abs(q.e) - 1e-9) return `Avec l'entrée par le piston, il faut L ≥ 2,5 R + |e| = ${fp(2.5 * q.R + Math.abs(q.e))} mm, sinon le piston touche le vilebrequin.`;
+  if (q.L > 6 * q.R + 1e-9) return `Avec l'entrée par le piston, il faut L ≤ 6 R = ${fp(6 * q.R)} mm.`;
+  return '';
+}
+
+// ---------- Boucle ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.playing) {
+    if (S.inp === 'trans') { S.u = mod1(S.u + S.anim / 60 * dt); S.theta = thetaFromPiston(S.u); }   // un aller-retour du piston par tour
+    else S.theta = mod(S.theta + TAU * S.anim / 60 * dt);
+    dirty = true;
+  }
+  camStep(dt); vueStep(dt);
+  if (dirty) { dirty = dirty3 = false; drawSchema(); draw3D(); drawPlot(); updateLive(); }
+  else if (dirty3) { dirty3 = false; draw3D(); }
+  requestAnimationFrame(loop);
+}
+syncInputs(); buildTable();
+if (location.hash === '#piston') { $('sIn').value = 'trans'; $('sIn').dispatchEvent(new Event('change')); }   // ouvre directement l'entrée par le piston
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

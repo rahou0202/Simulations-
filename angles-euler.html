@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angles d'Euler</title>
+<meta name="description" content="Les trois rotations successives ψ, θ, φ, les bases intermédiaires et les figures planes. — SI LAB, Pr. RAHHOU AYOUB">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="favicon.png">
+<style>
+:root{
+  --bg:#ffffff; --panel:#ffffff; --ink:#1a1d21; --muted:#5f6873; --line:#d8dce2; --soft:#f3f5f8; --accent:#2f6fec; --hl:#fff4d6;
+  --c0:#7a828d; --cu:#e08600; --cw:#8b3fd9; --c1:#2f6fec; --c2:#0f9d6b;
+  --avail:calc(100vh - 132px);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:9px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}
+.wrap{display:grid;grid-template-columns:278px minmax(0,1fr);gap:14px;padding:14px}
+aside{display:flex;flex-direction:column;gap:11px;position:sticky;top:14px;align-self:start;max-height:calc(100vh - 116px);overflow-y:auto}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:0}
+aside .card{padding:9px 14px}
+h2{font-size:15px;margin:0 0 6px}
+.h2row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.h2row h2{margin:0}
+canvas{display:block;width:100%;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.views{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
+.views canvas{height:max(280px, calc(var(--avail) * 0.6 - 56px))}
+.views .card:fullscreen{border-radius:0;padding:16px 20px}
+.views .card:fullscreen canvas{height:calc(100vh - 80px)}
+#v3d{cursor:grab;touch-action:none}
+#v3d:active{cursor:grabbing}
+/* vue 3D : la carte graphique dessine dessous (WebGL), étiquettes et axes dessus */
+.v3dwrap{position:relative}
+.v3dwrap canvas.gl{position:absolute;left:0;top:0;width:100%;height:100%}
+.v3dwrap #v3d{position:relative;background:transparent;border-color:transparent}
+.v3dwrap.nogl #v3d{background:#fff;border-color:var(--line)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;min-height:max(230px, calc(var(--avail) * 0.4 - 14px))}
+button{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.sm{padding:3px 9px;font-size:12.5px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;gap:6px;align-items:center;margin-top:4px;color:var(--muted);cursor:pointer;font-size:13.5px}
+.radio label{display:flex;gap:6px;align-items:center;cursor:pointer;margin:2px 0}
+.field{margin:5px 0}
+.lab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:1px;font-size:13.5px}
+.lab b{font-variant-numeric:tabular-nums}
+.lab i{font-family:Cambria,"Times New Roman",serif;font-size:16px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.seg button{padding:4px 0;font:700 14px Cambria,serif}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.v{position:relative;display:inline-block;font-style:italic}
+.v::after{content:"\2192";position:absolute;left:50%;top:-.88em;transform:translateX(-50%);font-size:.7em;font-style:normal}
+.m{font-family:"Cambria Math",Cambria,"Times New Roman",serif}
+/* relations */
+.rel{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:0;font-size:14.5px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rel>div{padding:6px 10px;border-bottom:1px solid var(--line)}
+.rel .hd{background:var(--soft);font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;font-family:system-ui}
+.rel .st{font-weight:700;font-family:system-ui;font-size:13px;white-space:nowrap}
+.rel .on{background:var(--hl)}
+.rel .off{opacity:.38}
+.rel .num{font-variant-numeric:tabular-nums;color:#334155}
+.omega{margin-top:8px;padding:7px 12px;background:var(--soft);border-left:3px solid #d23a2f;border-radius:4px;font-size:15.5px}
+.defs{margin-top:6px;font-size:13.5px;color:var(--ink)}
+/* valeurs */
+.live{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:13.5px}
+.live dt{color:var(--muted)}
+.live dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.mat{border-collapse:collapse;margin:6px 0 2px;font-size:13px;font-variant-numeric:tabular-nums;width:100%}
+table.mat td,table.mat th{padding:2px 6px;text-align:right}
+table.mat th{color:var(--muted);font-weight:600}
+table.mat td:first-child,table.mat th:first-child{text-align:left;color:var(--muted)}
+.sub{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:8px 0 2px}
+.watermark{position:fixed;left:18px;bottom:16px;z-index:5;pointer-events:none;user-select:none;font:italic 700 26px Georgia,"Times New Roman",serif;letter-spacing:.06em;color:var(--ink);opacity:.18}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:4px 16px 20px}
+@media (max-width:1150px){.views,.row2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)} aside{position:static;max-height:none}}
+@media (max-width:600px){.views .card:not(:fullscreen) #fig{height:690px}}
+</style>
+<style id="epx-theme">
+:root{--bg:#F0F4F8!important;--panel:#fff!important;--paper:#fff!important;--ink:#061D37!important;--muted:#56667A!important;--line:#DCE5EE!important;--soft:#F3F7FA!important;--accent:#0874BF!important;--hl:#E6F5FD!important}
+body{background:var(--bg)!important}
+body>header{background-color:#fff!important;border-bottom:1px solid #E5ECF3}
+h1,h2,details.fold>summary,.card>details>summary{font-family:Bahnschrift,"Barlow Semi Condensed","DIN Alternate",system-ui,sans-serif!important;font-weight:600!important}
+html{color-scheme:light}
+body>header h1{font-size:21px;line-height:27px}  /* même hauteur qu'avant : tout tient sur un écran */
+h2{font-size:17px!important;line-height:1.27}
+details.fold>summary,.card>details>summary{font-size:16.5px!important}
+aside details.fold>summary{font-size:15px!important}
+.card,#cycle{background:#fff;border:0!important;border-radius:14px!important;box-shadow:0 1px 2px #061D3714,0 8px 22px -14px #061D3740}
+.card:fullscreen{border-radius:0!important}
+.wrap>aside{padding-left:4px;padding-right:4px;margin-left:-4px;margin-right:-4px}
+canvas{border:0!important;border-radius:10px}
+button{background:#fff;border-radius:8px;font-weight:600}
+button:hover{border-color:#061D37}
+button.primary,button.main,#bGo{background:#061D37;border-color:#061D37;color:#fff}
+button.primary:hover,button.main:hover,#bGo:hover{background:#0B2D52}
+button.hide,details.fold>summary .tag{border:0!important;background:none!important;color:#0874BF!important;font:600 12.5px system-ui,"Segoe UI",sans-serif!important;padding:2px 0!important}
+aside details.fold>summary .tag{font-size:11.5px!important}
+button.hide:hover{text-decoration:underline}
+select,input[type=number],input[type=text]{border-radius:8px}
+:focus-visible{outline:2px solid #0FAFF1;outline-offset:2px}
+/* pages SysML (lave-linge, trottinette) */
+#guide{border-color:#BFE3F5!important;border-radius:14px!important}
+#gdots i{background:#BFE3F5}#gdots i.on{background:#0874BF}
+/* téléphone : le titre à côté du logo, le sous-titre et les formules en dessous */
+@media (max-width:700px){
+body>header{flex:none;flex-wrap:wrap;gap:5px 10px;padding:12px 14px 9px}
+body>header h1{flex:1 1 0;min-width:0;font-size:18px;line-height:22px}
+body>header .sub1{flex:1 0 100%;font-size:12.5px;line-height:1.35}
+body>header .sub1:empty{display:none}
+body>header .tfh,body>header .f{flex:0 1 auto;max-width:100%;margin-left:0;overflow-x:auto;white-space:nowrap}
+body>header .tfh{font-size:14px}
+body>header .obj{flex:1 0 100%;flex-wrap:wrap;margin-left:0}
+body>header .obj .seg{width:auto;flex:1 1 260px}
+}
+</style>
+<style id="simnav-style">
+.simnav{display:flex;align-items:center;gap:3px}
+.simnav a{padding:6px 11px;border-radius:8px;color:#56667A;font:600 13px/1 system-ui,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.simnav a:hover{background:#F0F4F8;color:#061D37}
+.simnav a[aria-current]{background:#E6F5FD;color:#0874BF}
+.simnav a:focus-visible{outline:2px solid #0FAFF1;outline-offset:1px}
+@media print{.simnav{display:none!important}}
+body>header .simnav{margin-left:auto}
+@media (max-width:1000px){body>header{flex-wrap:wrap}body>header .simnav{flex:1 0 100%;margin-left:-8px;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header><h1>Angles d'Euler</h1><nav class="simnav" aria-label="Simulations"><a href="index.html">Liaisons mécaniques</a><a href="bielle-manivelle.html">Bielle-manivelle</a><a href="bras-2-axes.html">Bras 2 axes</a><a href="angles-euler.html" aria-current="page">Angles d'Euler</a><a href="sysml-studio.html">SysML Studio</a></nav></header>
+
+<div class="wrap">
+<aside>
+  <section class="card">
+    <h2>Exemple</h2>
+    <div class="radio">
+      <label><input type="radio" name="mode" value="euler" checked> Angles d'Euler (cas général, toupie)</label>
+      <label><input type="radio" name="mode" value="cardan"> Lacet, tangage, roulis (avion)</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Angles</h2>
+    <div id="sliders"></div>
+  </section>
+
+  <section class="card">
+    <h2>Rotations successives</h2>
+    <div class="seg" id="stages"></div>
+    <div class="row" style="margin-top:7px"><button class="sm primary" id="bBuild">▶ Construction pas à pas</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Mouvement</h2>
+    <div class="row"><button class="sm primary" id="bMove">▶ Lancer le mouvement</button></div>
+    <div id="rates"></div>
+  </section>
+
+  <section class="card">
+    <h2>Affichage</h2>
+    <label class="chk"><input type="checkbox" id="cInter" checked> Bases intermédiaires</label>
+    <label class="chk eu"><input type="checkbox" id="cNode" checked> Ligne des nœuds (<span class="v">u</span>)</label>
+    <label class="chk pl"><input type="checkbox" id="cPlanes" checked> Plans (<span class="v">x</span>₀, <span class="v">y</span>₀) et (<span class="v">x</span>₁, <span class="v">y</span>₁)</label>
+    <label class="chk"><input type="checkbox" id="cArcs" checked> Arcs des angles</label>
+    <label class="chk"><input type="checkbox" id="cSolid" checked> Solide</label>
+    <label class="chk"><input type="checkbox" id="cOmega"> Vecteur rotation <span class="v">Ω</span></label>
+    <label class="chk"><input type="checkbox" id="cConv"> Figures planes conventionnelles (angle dessiné ≈ 30°)</label>
+  </section>
+</aside>
+
+<main>
+  <div class="views">
+    <section class="card">
+      <div class="h2row">
+        <h2>Vue 3D</h2>
+        <div class="row"><button id="bFace" class="sm">Vue de dessus</button><button id="bIso" class="sm">Vue 3/4</button><button class="sm fs" data-target="v3d">⛶ Plein écran</button></div>
+      </div>
+      <div class="v3dwrap"><canvas id="v3dgl" class="gl" aria-hidden="true"></canvas><canvas id="v3d"></canvas></div>
+    </section>
+    <section class="card">
+      <div class="h2row">
+        <h2>Figures de changement de base</h2>
+        <button class="sm fs" data-target="fig">⛶ Plein écran</button>
+      </div>
+      <canvas id="fig"></canvas>
+    </section>
+  </div>
+
+  <div class="row2">
+    <section class="card">
+      <h2>Relations de changement de base</h2>
+      <div id="rel"></div>
+    </section>
+    <section class="card">
+      <h2>Valeurs instantanées</h2>
+      <div id="live"></div>
+    </section>
+  </div>
+</main>
+</div>
+<footer>Angles d'Euler · Pr. RAHHOU AYOUB</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TAU = 2 * Math.PI, DEG = Math.PI / 180;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const rgb = h => { const n = parseInt(h.replace('#', ''), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+const f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('.', ',').replace(/^0,000$/, '0');
+const fdeg = a => Math.round(a / DEG) + '°';
+const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+const COL = { r0: '#7a828d', u: '#e08600', w: '#8b3fd9', r1: '#2f6fec', r2: '#0f9d6b', om: '#d23a2f' };
+
+/* ---------- rotations ---------- */
+const Rz = a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]];
+const Ry = a => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
+const Rx = a => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];
+const mm = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const mv = (M, p) => [0, 1, 2].map(i => M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2]);
+const col = (M, j) => [M[0][j], M[1][j], M[2][j]];
+
+/* ---------- état ---------- */
+const ST = {
+  mode: 'euler', stage: 3,
+  ang: { psi: 40 * DEG, th: 35 * DEG, phi: 30 * DEG, eth: 30 * DEG, ephi: 50 * DEG, cpsi: 35 * DEG, cth: -20 * DEG, cphi: 25 * DEG },   // eth, ephi : équilibreuse ; c… : lacet, tangage, roulis
+  rate: { psi: .6, phi: 6, nut: 0, eth: .5, ephi: 4, cps: .4, cdt: 10, cdp: 30 },
+  c0: { th: -20 * DEG, phi: 25 * DEG },
+  dot: { psi: 0, th: 0, phi: 0 },
+  build: null, move: false, tMove: 0, th0: 35 * DEG
+};
+let dirty = true, dirty3 = false;   // dirty : tout redessiner ; dirty3 : seulement la vue 3D (caméra)
+const MODES = {
+  euler: {
+    angles: [{ k: 'psi', s: 'ψ', nm: 'précession', min: -180, max: 180 }, { k: 'th', s: 'θ', nm: 'nutation', min: 0, max: 180 }, { k: 'phi', s: 'φ', nm: 'rotation propre', min: -180, max: 180 }],
+    stages: ['R₀', 'ψ', 'θ', 'φ'],
+    rates: [{ k: 'psi', s: 'ψ̇', nm: 'précession', min: 0, max: 2, step: .05, u: 'rad/s' }, { k: 'phi', s: 'φ̇', nm: 'rotation propre', min: 0, max: 12, step: .5, u: 'rad/s' }, { k: 'nut', s: 'Δθ', nm: 'nutation', min: 0, max: 15, step: 1, u: '°' }]
+  },
+  equi: {
+    angles: [{ k: 'eth', s: 'θ', nm: 'rotation de la fusée', min: -180, max: 180 }, { k: 'ephi', s: 'φ', nm: 'rotation de la roue', min: -180, max: 180 }],
+    stages: ['R₀', 'θ', 'φ'],
+    rates: [{ k: 'eth', s: 'θ̇', nm: 'fusée / châssis', min: 0, max: 2, step: .05, u: 'rad/s' }, { k: 'ephi', s: 'φ̇', nm: 'roue / fusée', min: 0, max: 12, step: .5, u: 'rad/s' }]
+  },
+  cardan: {
+    angles: [{ k: 'cpsi', s: 'ψ', nm: 'lacet', min: -180, max: 180 }, { k: 'cth', s: 'θ', nm: 'tangage', min: -90, max: 90 }, { k: 'cphi', s: 'φ', nm: 'roulis', min: -180, max: 180 }],
+    stages: ['R₀', 'ψ', 'θ', 'φ'],
+    rates: [{ k: 'cps', s: 'ψ̇', nm: 'lacet (virage)', min: 0, max: 1.5, step: .05, u: 'rad/s' }, { k: 'cdt', s: 'Δθ', nm: 'tangage', min: 0, max: 30, step: 1, u: '°' }, { k: 'cdp', s: 'Δφ', nm: 'roulis', min: 0, max: 60, step: 1, u: '°' }]
+  }
+};
+const KEYS = { euler: ['psi', 'th', 'phi'], equi: ['eth', 'ephi'], cardan: ['cpsi', 'cth', 'cphi'] };
+const nSteps = () => MODES[ST.mode].stages.length - 1;
+// angles effectivement appliqués (étapes et construction animée)
+function eff() {
+  const A = ST.ang, keys = KEYS[ST.mode], o = {};
+  keys.forEach((k, i) => {
+    let f = i < ST.stage ? 1 : 0;
+    if (ST.build) f = Math.max(0, Math.min(1, ST.build.t - i));
+    o[k] = A[k] * f;
+  });
+  return o;
+}
+function curStep() { return ST.build ? Math.min(nSteps(), Math.floor(ST.build.t) + 1) : ST.stage; }
+// bases (dans R0) de l'exemple courant
+function bases() {
+  const e = eff();
+  if (ST.mode === 'euler') {
+    const M1 = Rz(e.psi), M2 = mm(M1, Rx(e.th)), M3 = mm(M2, Rz(e.phi));
+    return { e, M1, M2, M3, u: col(M1, 0), v: col(M1, 1), w: col(M2, 1), z1: col(M2, 2), x1: col(M3, 0), y1: col(M3, 1) };
+  }
+  if (ST.mode === 'cardan') {
+    const M1 = Rz(e.cpsi), M2 = mm(M1, Ry(e.cth)), M3 = mm(M2, Rx(e.cphi));
+    return { e, M1, M2, M3, u: col(M1, 0), v: col(M1, 1), x1: col(M2, 0), w: col(M2, 2), y1: col(M3, 1), z1: col(M3, 2) };
+  }
+  const M1 = Rz(e.eth), M2 = mm(M1, Rx(e.ephi));
+  return { e, M1, M2, x1: col(M1, 0), y1: col(M1, 1), y2: col(M2, 1), z2: col(M2, 2) };
+}
+
+/* ======================= moteur 3D (z vers le haut) ======================= */
+let faces = [], XF = null;
+function face(pts, n, c, alpha = 1, cull = true) {
+  if (XF) { pts = pts.map(p => mv(XF.M, p).map((v, i) => v + XF.t[i])); n = mv(XF.M, n); }
+  faces.push({ pts, n, col: c, alpha, cull });
+}
+function cyl(p0, p1, r, c, { seg = 22, caps = true, alpha = 1, cull = true, c2 = null } = {}) {
+  const axv = norm(sub(p1, p0)), t = Math.abs(axv[2]) < .9 ? Z : X;
+  const u = norm(cross(axv, t)), v = cross(axv, u), r0 = [], r1 = [];
+  for (let i = 0; i < seg; i++) { const an = i / seg * TAU, d = add(mul(u, Math.cos(an) * r), mul(v, Math.sin(an) * r)); r0.push(add(p0, d)); r1.push(add(p1, d)); }
+  for (let i = 0; i < seg; i++) { const j = (i + 1) % seg, am = (i + .5) / seg * TAU; face([r0[i], r0[j], r1[j], r1[i]], add(mul(u, Math.cos(am)), mul(v, Math.sin(am))), c2 && i % 2 ? c2 : c, alpha, cull); }
+  if (caps) { face(r0.slice().reverse(), mul(axv, -1), c, alpha, cull); face(r1, axv, c, alpha, cull); }
+}
+function abox(c, h, cl, alpha = 1) {
+  const P = (sx, sy, sz) => [c[0] + sx * h[0], c[1] + sy * h[1], c[2] + sz * h[2]];
+  const Q = (a, b, cc, d, n) => face([a, b, cc, d], n, cl, alpha);
+  Q(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), X); Q(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), mul(X, -1));
+  Q(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), Y); Q(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), mul(Y, -1));
+  Q(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), Z); Q(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), mul(Z, -1));
+}
+// disque translucide découpé en secteurs (meilleur tri), normale n, base (a, b)
+function disk(c, a, b, r, cl, alpha) {
+  const n = cross(a, b), m = 28;
+  for (let i = 0; i < m; i++) {
+    const t0 = i / m * TAU, t1 = (i + 1) / m * TAU;
+    face([c, add(c, add(mul(a, r * Math.cos(t0)), mul(b, r * Math.sin(t0)))), add(c, add(mul(a, r * Math.cos(t1)), mul(b, r * Math.sin(t1))))], n, cl, alpha, false);
+  }
+}
+function toupie() {   // dans la base de R1 : axe de symétrie z1, repère x1 marqué
+  const cA = rgb('#3b6fd8'), cB = rgb('#a9c2f7'), n = 24, R = .55, h = 1.0, H = 1.14;
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2;
+    const p0 = [R * Math.cos(a0), R * Math.sin(a0), h], p1 = [R * Math.cos(a1), R * Math.sin(a1), h];
+    face([[0, 0, 0], p1, p0].reverse(), norm([Math.cos(am) * h, Math.sin(am) * h, -R]), i % 2 ? cB : cA);
+    const q0 = [p0[0], p0[1], H], q1 = [p1[0], p1[1], H];
+    face([p0, p1, q1, q0], [Math.cos(am), Math.sin(am), 0], i % 2 ? cB : cA);
+  }
+  face(Array.from({ length: n }, (_, i) => [R * Math.cos(i / n * TAU), R * Math.sin(i / n * TAU), H]), Z, rgb('#7fa3ef'));
+  abox([R * .5, 0, H + .02], [R * .5, .05, .02], rgb('#e0443c'));     // repère de rotation propre (suivant x1)
+  cyl([0, 0, H], [0, 0, 1.6], .06, rgb('#284f9e'), { seg: 10 });
+}
+function cone(c, tip, r, cl, n = 16) {
+  const ax = norm(sub(tip, c)), u = norm(cross(ax, Math.abs(ax[2]) < .9 ? Z : X)), v = cross(ax, u);
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2;
+    const p0 = add(c, add(mul(u, r * Math.cos(a0)), mul(v, r * Math.sin(a0)))), p1 = add(c, add(mul(u, r * Math.cos(a1)), mul(v, r * Math.sin(a1))));
+    face([p0, p1, tip], norm(add(add(mul(u, Math.cos(am)), mul(v, Math.sin(am))), mul(ax, r / Math.hypot(...sub(tip, c))))), cl);
+  }
+}
+function avion() {   // dans la base de R1 : x1 = axe de l'avion (vers l'avant), y1 = aile gauche, z1 = vers le haut
+  const cF = rgb('#c9d3e3'), cW = rgb('#3b6fd8'), cT = rgb('#5b8ff2');
+  cyl([-1.15, 0, 0], [.95, 0, 0], .15, cF, { seg: 18 });
+  cone([.95, 0, 0], [1.4, 0, 0], .15, rgb('#9fb0c9'), 18);
+  cone([-1.15, 0, 0], [-1.45, 0, .06], .15, cF, 18);
+  abox([.05, 0, 0], [.24, 1.3, .03], cW);                       // ailes
+  abox([.05, 1.27, 0], [.2, .05, .045], rgb('#0f9d6b'));        // saumon gauche (vert)
+  abox([.05, -1.27, 0], [.2, .05, .045], rgb('#e0443c'));       // saumon droit (rouge)
+  abox([-1.18, 0, .02], [.13, .5, .025], cT);                   // empennage horizontal
+  abox([-1.2, 0, .27], [.14, .025, .25], cT);                   // dérive
+  abox([.62, 0, .13], [.18, .09, .06], rgb('#284f9e'));         // cockpit
+}
+function equilibreuse(b) {
+  const g = rgb('#a9b0ba'), cF = rgb('#5b8ff2'), cS = rgb('#22a77c'), cT = rgb('#1f6f55');
+  abox([0, 0, -1.3], [.7, .7, .07], g); cyl([0, 0, -1.23], [0, 0, -.16], .11, g, { seg: 14 });
+  XF = { M: b.M1, t: [0, 0, 0] };
+  cyl([0, 0, -.16], [0, 0, .16], .15, cF, { seg: 16 }); cyl([0, 0, 0], [1.55, 0, 0], .06, cF, { seg: 12 });
+  XF = { M: b.M2, t: [0, 0, 0] };
+  const l = 1.05;
+  cyl([l - .11, 0, 0], [l + .11, 0, 0], .66, cT, { seg: 32, c2: rgb('#2b8a69') });
+  cyl([l - .115, 0, 0], [l + .115, 0, 0], .42, cS, { seg: 28 });
+  cyl([l - .17, 0, 0], [l + .17, 0, 0], .13, cS, { seg: 16 });
+  abox([l + .12, 0, .54], [.03, .04, .13], rgb('#e08600'));            // valve : repère suivant z2
+  XF = null;
+}
+
+/* ---------- caméra : orbite autour de O ; les changements de vue se font en douceur (camGoal = vue visée) ---------- */
+const cam = { yaw: .62, pitch: .3, zoom: 1, pan: [0, 0, 0] };
+const camGoal = { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, pan: [0, 0, 0] };
+const CAM_ISO = { yaw: .62, pitch: .3 }, CAM_TOP = 1.5;   // vue 3/4 de l'exemple affiché (réglée par camSnap) ; inclinaison de la vue de dessus
+let camAnim = false;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function camTo(v) {
+  if (v.yaw !== undefined) camGoal.yaw = cam.yaw + Math.atan2(Math.sin(v.yaw - cam.yaw), Math.cos(v.yaw - cam.yaw));
+  if (v.pitch !== undefined) camGoal.pitch = v.pitch;
+  if (v.zoom !== undefined) camGoal.zoom = v.zoom;
+  if (v.pan) camGoal.pan = v.pan.slice();
+  camAnim = true; dirty3 = true;
+}
+function camStep(dt) {
+  if (!camAnim) return;
+  const k = 1 - Math.exp(-dt * 9);
+  let go = false;
+  for (const q of ['yaw', 'pitch', 'zoom']) { const d = camGoal[q] - cam[q]; if (Math.abs(d) > 2e-4) { cam[q] += d * k; go = true; } else cam[q] = camGoal[q]; }
+  for (let i = 0; i < 3; i++) { const d = camGoal.pan[i] - cam.pan[i]; if (Math.abs(d) > 1e-3) { cam.pan[i] += d * k; go = true; } else cam.pan[i] = camGoal.pan[i]; }
+  camAnim = go; dirty3 = true;
+}
+function camHold() { camAnim = false; Object.assign(camGoal, { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, pan: cam.pan.slice() }); }
+function camReset(top) {   // vue de dessus (recentrée et cadrée par le moteur WebGL) ou vue 3/4
+  const F = top && gl3F && gl3F.asp ? gl3F : null;
+  let zoom = 1, pan = [0, 0, 0];
+  if (F) { const a = camAim(F, F.asp, 0, CAM_TOP); zoom = camFit(F, 0, CAM_TOP, F.asp, a) / F.dist; pan = sub(a, F.aim); }
+  camTo({ yaw: top ? 0 : CAM_ISO.yaw, pitch: top ? CAM_TOP : CAM_ISO.pitch, zoom, pan });
+}
+function camSnap() {   // changement d'exemple : sa propre vue 3/4, sans transition
+  CAM_ISO.yaw = ST.mode === 'equi' ? 1.25 : .62;
+  Object.assign(cam, { yaw: CAM_ISO.yaw, pitch: CAM_ISO.pitch, zoom: 1, pan: [0, 0, 0] }); camHold(); dirty = true;
+}
+function camBasisZ(yaw, pitch) {   // base de la caméra, z vers le haut (rendu 2D de secours)
+  const cp = Math.cos(pitch), c = [cp * Math.sin(yaw), -cp * Math.cos(yaw), Math.sin(pitch)];
+  const fw = mul(c, -1); let rt = cross(fw, Z); if (Math.hypot(...rt) < 1e-6) rt = [1, 0, 0]; rt = norm(rt);
+  return { c, fw, rt, up: cross(rt, fw) };
+}
+
+/* ---------- utilitaires 2D ---------- */
+function fit(cv) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return null;
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, W, H };
+}
+function seg2(ctx, a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+function arrowHead(ctx, tip, dir, size = 9) {
+  const l = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / l, uy = dir[1] / l;
+  ctx.beginPath(); ctx.moveTo(tip[0], tip[1]);
+  ctx.lineTo(tip[0] - ux * size - uy * size * .42, tip[1] - uy * size + ux * size * .42);
+  ctx.lineTo(tip[0] - ux * size + uy * size * .42, tip[1] - uy * size - ux * size * .42);
+  ctx.closePath(); ctx.fill();
+}
+function label(ctx, txt, x, y, align = 'center', font = '600 13px system-ui, sans-serif', color = '#1a1d21') {
+  ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y);
+  ctx.fillStyle = color; ctx.fillText(txt, x, y);
+}
+// nom de vecteur avec flèche au-dessus
+function vlab(ctx, txt, x, y, color, size = 16) {
+  const font = `italic 700 ${size}px Cambria, "Times New Roman", serif`;
+  label(ctx, txt, x, y, 'center', font, color);
+  ctx.font = font; const w = Math.max(9, ctx.measureText(txt.replace(/[₀₁₂]/g, '')).width), yy = y - size * .72, x0 = x - w / 2 - (/[₀₁₂]/.test(txt) ? 3 : 0);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.2;
+  seg2(ctx, [x0, yy], [x0 + w, yy]); arrowHead(ctx, [x0 + w + 1, yy], [1, 0], 4.5);
+}
+
+/* ======================= Vue 3D ======================= */
+/* ======================= Rendu 3D (même style que « Matrice d'inertie ») =======================
+   lumière douce venant d'en haut à gauche, reflet discret, ombre floue au sol, arêtes vives et contours fins */
+const LOOK = { amb: .6, dif: .42, spP: 24, spK: .28, crease: .8, tint: .3 };   // tint : couleurs éclaircies (tons doux)
+function lookShade(col, n, Ld, toC, cull) {
+  let nd = dot(n, Ld), sp = dot(n, norm(add(Ld, norm(mul(toC, -1)))));
+  if (!cull) { nd = Math.abs(nd); sp = Math.abs(sp); }
+  const I = LOOK.amb + LOOK.dif * Math.max(0, nd), s = Math.pow(Math.max(0, sp), LOOK.spP) * LOOK.spK;
+  return col.map(v => Math.min(255, Math.round((v + (255 - v) * LOOK.tint) * I + 255 * s)));
+}
+// ombre portée : chaque face est projetée verticalement sur un sol placé juste sous le point le plus bas
+function lookShadow(ctx, faces, proj, up) {
+  let lo = Infinity, hi = -Infinity;
+  for (const f of faces) if (f.alpha >= .4) for (const p of f.pts) { if (p[up] < lo) lo = p[up]; if (p[up] > hi) hi = p[up]; }
+  if (!isFinite(lo)) return;
+  const fl = lo - .03 * (hi - lo);
+  ctx.save(); ctx.filter = 'blur(9px)'; ctx.fillStyle = 'rgba(40,46,60,.2)'; ctx.beginPath();
+  let any = false;
+  for (const f of faces) {
+    if (f.alpha < .4 || (f.cull && f.n[up] < .05)) continue;   // plans transparents : pas d'ombre ; les faces du dessus suffisent à couvrir l'emprise
+    const q = []; let ok = true;
+    for (const p of f.pts) { const g = p.slice(); g[up] = fl; const r = proj(g); if (r[2] < .05) { ok = false; break; } q.push(r); }
+    if (!ok || q.length < 3) continue;
+    let A = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; A += a[0] * b[1] - b[0] * a[1]; }
+    if (Math.abs(A) < .3) continue;
+    if (A < 0) q.reverse();                             // même sens pour toutes : la réunion se remplit sans trou
+    q.forEach((r, i) => i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1])); ctx.closePath(); any = true;
+  }
+  if (any) ctx.fill('nonzero');
+  ctx.restore();
+}
+// arêtes à tracer : contour apparent (face vue / face cachée) et arêtes vives (angle entre faces > 37°)
+function lookEdges(faces, pos) {
+  let lo = Infinity, hi = -Infinity;
+  for (const f of faces) for (const p of f.pts) for (const v of p) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  const q = 2e4 / Math.max(1e-9, hi - lo), key = p => Math.round(p[0] * q) + ',' + Math.round(p[1] * q) + ',' + Math.round(p[2] * q);
+  const E = new Map();
+  faces.forEach((f, i) => {
+    let c = [0, 0, 0]; for (const p of f.pts) c = add(c, p); c = mul(c, 1 / f.pts.length);
+    f._front = !f.cull || dot(f.n, sub(c, pos)) < 0;
+    f._ek = f.pts.map(key);
+    for (let j = 0; j < f._ek.length; j++) {
+      const a = f._ek[j], b = f._ek[(j + 1) % f._ek.length]; if (a === b) continue;
+      const e = a < b ? a + '|' + b : b + '|' + a, L = E.get(e); if (L) L.push(i); else E.set(e, [i]);
+    }
+  });
+  faces.forEach((f, i) => {
+    f._edges = null;
+    if (!f.cull || !f._front || f.alpha < 1) return;
+    const ks = f._ek, out = [];
+    for (let j = 0; j < ks.length; j++) {
+      const a = ks[j], b = ks[(j + 1) % ks.length]; if (a === b) continue;
+      const L = E.get(a < b ? a + '|' + b : b + '|' + a);
+      if (!L || L.length !== 2) continue;
+      const g = faces[L[0] === i ? L[1] : L[0]];
+      if (!g._front || dot(f.n, g.n) < LOOK.crease) out.push(j);
+    }
+    if (out.length) f._edges = out;
+  });
+}
+function lookStroke(ctx, it) {
+  if (!it.ed) return;
+  ctx.strokeStyle = `rgba(${it.ec[0]},${it.ec[1]},${it.ec[2]},.95)`; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); for (const j of it.ed) { const a = it.pp[j], b = it.pp[(j + 1) % it.pp.length]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();
+}
+const lookInk = col => col.map(v => Math.round(v * .42));
+function draw3DCanvas() {   // rendu 2D de secours (navigateur sans WebGL)
+  const F = fit($('v3d')); if (!F) return;
+  const { ctx, W, H } = F, b = bases(), eu = ST.mode === 'euler';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  faces = [];
+  if (eu) {
+    if ($('cPlanes').checked) { disk([0, 0, 0], X, Y, 1.55, rgb('#9aa3ad'), .13); if (ST.stage >= 2 || ST.build) disk([0, 0, 0], b.x1, b.y1, 1.35, rgb('#2f6fec'), .13); }
+    if ($('cSolid').checked) { XF = { M: b.M3, t: [0, 0, 0] }; toupie(); XF = null; }
+  } else if (ST.mode === 'cardan') {
+    if ($('cPlanes').checked) disk([0, 0, 0], X, Y, 1.7, rgb('#9aa3ad'), .12);
+    if ($('cSolid').checked) { XF = { M: b.M3, t: [0, 0, 0] }; avion(); XF = null; }
+  } else if ($('cSolid').checked) equilibreuse(b);
+  const cd = ST.mode === 'cardan', tgt = eu ? [0, 0, .35] : cd ? [0, 0, .1] : [.45, 0, 0], B = camBasisZ(cam.yaw, cam.pitch), dist = (eu ? 8 : cd ? 7.6 : 9) * cam.zoom;
+  const pos = add(tgt, mul(B.c, dist)), foc = Math.min(W * 1.35, H * 1.85);
+  const proj = p => { const d = sub(p, pos), zc = dot(d, B.fw); return [W / 2 + foc * dot(d, B.rt) / zc, H / 2 - foc * dot(d, B.up) / zc, zc]; };
+  const Ld = norm(add(add(mul(B.fw, -1), mul(B.up, .8)), mul(B.rt, -.45)));
+  lookEdges(faces, pos);
+  const list = [];
+  for (const fc of faces) {
+    let cx = 0, cy = 0, cz = 0; for (const p of fc.pts) { cx += p[0]; cy += p[1]; cz += p[2]; }
+    const n = fc.pts.length, toC = sub([cx / n, cy / n, cz / n], pos);
+    if (fc.cull && dot(fc.n, toC) >= 0) continue;
+    const pp = fc.pts.map(proj); if (pp.some(q => q[2] < .5)) continue;
+    list.push({ pp, z: dot(toC, B.fw), a: fc.alpha, col: lookShade(fc.col, fc.n, Ld, toC, fc.cull), ed: fc._edges, ec: lookInk(fc.col) });
+  }
+  list.sort((p, q) => q.z - p.z);
+  lookShadow(ctx, faces, proj, 2);
+  for (const it of list) {
+    ctx.beginPath(); it.pp.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+    const s = `rgba(${it.col[0]},${it.col[1]},${it.col[2]},${it.a})`; ctx.fillStyle = s; ctx.fill();
+    if (it.a >= 1) { ctx.strokeStyle = s; ctx.lineWidth = .7; ctx.stroke(); }
+    lookStroke(ctx, it);
+  }
+  overlay(ctx, proj, b, W, H);
+}
+function axis3(ctx, proj, o, a, L, color, name, lw = 2.2, dash = false) {
+  const q0 = proj(o), q1 = proj(add(o, mul(a, L))), d = [q1[0] - q0[0], q1[1] - q0[1]];
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash ? [6, 5] : []);
+  seg2(ctx, q0, q1); ctx.setLineDash([]);
+  if (Math.hypot(d[0], d[1]) > 6) arrowHead(ctx, q1, d, 10);
+  if (name) { const ql = proj(add(o, mul(a, L * 1.13))); vlab(ctx, name, ql[0], ql[1], color); }
+}
+// arc d'angle : autour de l'axe n, de b0 sur un angle ang, rayon r
+function arc3(ctx, proj, o, n, b0, ang, r, color, name) {
+  if (Math.abs(ang) < .02) return;
+  const b1 = cross(n, b0), pts = [];
+  for (let i = 0; i <= 40; i++) { const t = ang * i / 40; pts.push(proj(add(o, add(mul(b0, r * Math.cos(t)), mul(b1, r * Math.sin(t)))))); }
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.2;
+  ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+  arrowHead(ctx, pts[40], [pts[40][0] - pts[37][0], pts[40][1] - pts[37][1]], 9);
+  const tm = ang / 2, lp = proj(add(o, add(mul(b0, r * 1.22 * Math.cos(tm)), mul(b1, r * 1.22 * Math.sin(tm)))));
+  label(ctx, name, lp[0], lp[1], 'center', 'italic 700 17px Cambria, serif', color);
+}
+function overlay(ctx, proj, b, W, H) {
+  const O = [0, 0, 0], inter = $('cInter').checked, arcs = $('cArcs').checked, s = curStep();
+  if (ST.mode === 'euler') {
+    axis3(ctx, proj, O, X, 1.75, COL.r0, 'x₀'); axis3(ctx, proj, O, Y, 1.75, COL.r0, 'y₀'); axis3(ctx, proj, O, Z, 1.9, COL.r0, 'z₀');
+    if ($('cNode').checked && s >= 1) axis3(ctx, proj, mul(b.u, -1.9), b.u, 3.8, 'rgba(224,134,0,.55)', null, 1.6, true);
+    if (s >= 1 && inter) { axis3(ctx, proj, O, b.u, 1.6, COL.u, 'u', 2.4); if (s < 3 || inter) axis3(ctx, proj, O, b.v, 1.45, COL.u, 'v', 2); }
+    if (s >= 2 && inter) axis3(ctx, proj, O, b.w, 1.45, COL.w, 'w', 2);
+    if (s >= 2) axis3(ctx, proj, O, b.z1, 1.9, COL.r1, 'z₁', 2.6);
+    if (s >= 3) { axis3(ctx, proj, O, b.x1, 1.6, COL.r1, 'x₁', 2.6); axis3(ctx, proj, O, b.y1, 1.6, COL.r1, 'y₁', 2.6); }
+    if (arcs) {
+      arc3(ctx, proj, O, Z, X, b.e.psi, .7, COL.u, 'ψ');
+      if (s >= 2) arc3(ctx, proj, O, b.u, Z, b.e.th, 1.05, COL.w, 'θ');
+      if (s >= 3) arc3(ctx, proj, O, b.z1, b.u, b.e.phi, .55, COL.r1, 'φ');
+    }
+    if ($('cOmega').checked) {
+      const d = ST.dot, Om = add(add(mul(Z, d.psi), mul(b.u, d.th)), mul(b.z1, d.phi)), k = .22, n = Math.hypot(...Om);
+      if (n > 1e-3) {
+        axis3(ctx, proj, O, mul(Z, d.psi * k), 1, 'rgba(210,58,47,.55)', null, 1.6);
+        axis3(ctx, proj, O, mul(b.z1, d.phi * k), 1, 'rgba(210,58,47,.55)', null, 1.6);
+        axis3(ctx, proj, O, mul(Om, k), 1, COL.om, null, 3.2);
+        const ql = proj(mul(Om, k * 1.1)); vlab(ctx, 'Ω', ql[0] + 14, ql[1], COL.om);
+      } else label(ctx, 'Ω = 0 : lancer le mouvement pour voir le vecteur rotation', W - 12, 16, 'right', '600 12.5px system-ui', COL.om);
+    }
+    label(ctx, 'O', proj(O)[0] - 12, proj(O)[1] + 12, 'center', 'italic 700 15px Cambria, serif');
+  } else if (ST.mode === 'cardan') {
+    axis3(ctx, proj, O, X, 1.9, COL.r0, 'x₀'); axis3(ctx, proj, O, Y, 1.75, COL.r0, 'y₀'); axis3(ctx, proj, O, Z, 1.75, COL.r0, 'z₀');
+    if (s >= 1 && inter) { axis3(ctx, proj, O, b.u, 1.65, COL.u, 'u', 2.2); axis3(ctx, proj, O, b.v, 1.55, COL.u, 'v', 2.2); }
+    if (s >= 2 && inter) axis3(ctx, proj, O, b.w, 1.5, COL.w, 'w', 2);
+    if (s >= 2) axis3(ctx, proj, O, b.x1, 2.0, COL.r1, 'x₁', 2.6);
+    if (s >= 3) { axis3(ctx, proj, O, b.y1, 1.6, COL.r1, 'y₁', 2.6); axis3(ctx, proj, O, b.z1, 1.6, COL.r1, 'z₁', 2.6); }
+    if (arcs) {
+      arc3(ctx, proj, O, Z, X, b.e.cpsi, .75, COL.u, 'ψ');
+      if (s >= 2) arc3(ctx, proj, O, b.v, b.u, b.e.cth, 1.1, COL.w, 'θ');
+      if (s >= 3) arc3(ctx, proj, O, b.x1, b.v, b.e.cphi, .6, COL.r1, 'φ');
+    }
+    if ($('cOmega').checked) {
+      const d = ST.dot, Om = add(add(mul(Z, d.psi), mul(b.v, d.th)), mul(b.x1, d.phi)), k = .9;
+      if (Math.hypot(...Om) > 1e-3) { axis3(ctx, proj, O, mul(Om, k), 1, COL.om, null, 3.2); const ql = proj(mul(Om, k * 1.1)); vlab(ctx, 'Ω', ql[0] + 14, ql[1], COL.om); }
+      else label(ctx, 'Ω = 0 : lancer le mouvement pour voir le vecteur rotation', W - 12, 16, 'right', '600 12.5px system-ui', COL.om);
+    }
+    if (Math.abs(Math.abs(b.e.cth) - Math.PI / 2) < 3 * DEG) label(ctx, '⚠ θ = ±90° : blocage de cardan (lacet et roulis tournent autour du même axe)', 12, 16, 'left', '700 12.5px system-ui', COL.om);
+    label(ctx, 'O', proj(O)[0] - 12, proj(O)[1] + 12, 'center', 'italic 700 15px Cambria, serif');
+  } else {
+    const G = mul(b.x1, 1.05);
+    axis3(ctx, proj, O, X, 1.7, COL.r0, 'x₀'); axis3(ctx, proj, O, Y, 1.7, COL.r0, 'y₀'); axis3(ctx, proj, O, Z, 1.6, COL.r0, 'z₀');
+    if (s >= 1) { axis3(ctx, proj, O, b.x1, 2.0, COL.r1, 'x₁', 2.6); axis3(ctx, proj, O, b.y1, 1.5, COL.r1, 'y₁', 2.6); }
+    if (s >= 2 && inter) { axis3(ctx, proj, G, b.y2, 1.0, COL.r2, 'y₂', 2.6); axis3(ctx, proj, G, b.z2, 1.0, COL.r2, 'z₂', 2.6); }
+    if (arcs) {
+      arc3(ctx, proj, O, Z, X, b.e.eth, .7, COL.r1, 'θ');
+      if (s >= 2) arc3(ctx, proj, G, b.x1, Z, b.e.ephi, .55, COL.r2, 'φ');
+    }
+    const qg = proj(G); ctx.fillStyle = '#1a1d21'; ctx.beginPath(); ctx.arc(qg[0], qg[1], 3.5, 0, TAU); ctx.fill();
+    label(ctx, 'G', qg[0] + 12, qg[1] + 12, 'center', 'italic 700 15px Cambria, serif');
+    label(ctx, 'O', proj(O)[0] - 12, proj(O)[1] + 12, 'center', 'italic 700 15px Cambria, serif');
+    if ($('cOmega').checked) {
+      const d = ST.dot, Om = add(mul(Z, d.psi), mul(b.x1, d.phi)), k = .2;
+      if (Math.hypot(...Om) > 1e-3) { axis3(ctx, proj, G, mul(Om, k), 1, COL.om, null, 3.2); const ql = proj(add(G, mul(Om, k * 1.1))); vlab(ctx, 'Ω', ql[0] + 14, ql[1], COL.om); }
+      else label(ctx, 'Ω = 0 : lancer le mouvement pour voir le vecteur rotation', W - 12, 16, 'right', '600 12.5px system-ui', COL.om);
+    }
+    ctx.font = '700 12.5px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#7a828d'; ctx.fillText('■ châssis S₀', 12, 16); ctx.fillStyle = COL.r1; ctx.fillText('■ fusée F', 12, 34); ctx.fillStyle = COL.r2; ctx.fillText('■ roue S', 12, 52);
+  }
+  label(ctx, W < 480 ? 'Glisser : tourner · molette ou pincer : zoom' : GL3 ? 'Glisser : tourner · clic droit : déplacer · molette : zoom · double-clic : réinitialiser' : 'Glisser : tourner · molette : zoom · double-clic : réinitialiser', 12, H - 14, 'left', '11.5px system-ui, sans-serif', '#5f6873');
+}
+
+/* ======================= Vue 3D WebGL (moteur original SI LAB, sans bibliothèque) =======================
+   La carte graphique trace les pièces avec un tampon de profondeur : chaque pièce cache exactement ce qui est
+   derrière elle, quel que soit le point de vue. Pièces lisses et éclairées, ombres portées douces (carte d'ombre),
+   arêtes vives et contours apparents au trait fin, pièces transparentes.
+   Chaque solide est un maillage fixe dans son repère, placé à chaque image par sa matrice de position :
+   le mouvement suit exactement la loi entrée-sortie. Sans WebGL, la vue revient au rendu 2D ci-dessus. */
+const M4 = {
+  mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+  persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
+  ortho(r, n, f) { const o = new Float32Array(16); o[0] = o[5] = 1 / r; o[10] = -2 / (f - n); o[14] = -(f + n) / (f - n); o[15] = 1; return o; },
+  look(e, c, u) { const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); },
+  rz(a, t = [0, 0, 0]) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, t[0], t[1], t[2], 1]); },
+  axes(ex, ey, ez, t = [0, 0, 0]) { return new Float32Array([ex[0], ex[1], ex[2], 0, ey[0], ey[1], ey[2], 0, ez[0], ez[1], ez[2], 0, t[0], t[1], t[2], 1]); },
+  pt(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]; },
+  dir(m, d) { return [m[0] * d[0] + m[4] * d[1] + m[8] * d[2], m[1] * d[0] + m[5] * d[1] + m[9] * d[2], m[2] * d[0] + m[6] * d[1] + m[10] * d[2]]; },
+  inv(m, p) { const d = [p[0] - m[12], p[1] - m[13], p[2] - m[14]]; return [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]]; }
+};
+const I4 = M4.rz(0);
+const ALONG_X = t => M4.axes([0, 0, -1], [0, 1, 0], [1, 0, 0], t);   // axe z local → x₀
+const ALONG_Y = t => M4.axes([1, 0, 0], [0, 0, -1], [0, 1, 0], t);   // axe z local → y₀
+
+// ---- géométrie : polygones { p : sommets, n : normales aux sommets, f : normale de la face, t : triangles }
+function gLathe(prof, seg = 48) {            // profil [[r, z], …] tourné autour de l'axe z local
+  const G = [];
+  for (let k = 0; k + 1 < prof.length; k++) {
+    const [r0, z0] = prof[k], [r1, z1] = prof[k + 1], l = Math.hypot(r1 - r0, z1 - z0);
+    if (l < 1e-9) continue;
+    const nr = (z1 - z0) / l, nz = -(r1 - r0) / l;
+    for (let i = 0; i < seg; i++) {
+      const a = i / seg * TAU, b = (i + 1) / seg * TAU, m = (i + .5) / seg * TAU;
+      const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      const f = [nr * Math.cos(m), nr * Math.sin(m), nz], na = [nr * ca, nr * sa, nz], nb = [nr * cb, nr * sb, nz];
+      if (r0 < 1e-9) G.push({ p: [[0, 0, z0], [r1 * cb, r1 * sb, z1], [r1 * ca, r1 * sa, z1]], n: [f, nb, na], f });
+      else if (r1 < 1e-9) G.push({ p: [[r0 * ca, r0 * sa, z0], [r0 * cb, r0 * sb, z0], [0, 0, z1]], n: [na, nb, f], f });
+      else G.push({ p: [[r0 * ca, r0 * sa, z0], [r0 * cb, r0 * sb, z0], [r1 * cb, r1 * sb, z1], [r1 * ca, r1 * sa, z1]], n: [na, nb, nb, na], f });
+    }
+  }
+  return G;
+}
+function gExtrude(ol, z0, z1) {              // contour plan extrudé selon z local, flancs lisses sur les arrondis
+  ol = gClean(ol);
+  let ar = 0; for (let i = 0; i < ol.length; i++) { const a = ol[i], b = ol[(i + 1) % ol.length]; ar += a[0] * b[1] - b[0] * a[1]; }
+  if (ar < 0) ol = ol.slice().reverse();
+  const G = [], n = ol.length, en = [];
+  for (let i = 0; i < n; i++) { const a = ol[i], b = ol[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; en.push([(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0]); }
+  const sm = (u, v) => dot(u, v) > .9 ? norm(add(u, v)) : u;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = ol[i], b = ol[j], f = en[i], na = sm(f, en[(i - 1 + n) % n]), nb = sm(f, en[j]);
+    G.push({ p: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], n: [na, nb, nb, na], f });
+  }
+  const T = earclip(ol), up = [0, 0, 1], dn = [0, 0, -1];
+  G.push({ p: ol.map(q => [q[0], q[1], z1]), n: ol.map(() => up), f: up, t: T });
+  G.push({ p: ol.map(q => [q[0], q[1], z0]), n: ol.map(() => dn), f: dn, t: T.map(([a, b, c]) => [a, c, b]) });
+  return G;
+}
+function gBox(c, hx, hy, hz) {
+  const G = [], P = (x, y, z) => [c[0] + x * hx, c[1] + y * hy, c[2] + z * hz];
+  for (const [f, q] of [[[1, 0, 0], [P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)]], [[-1, 0, 0], [P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1)]],
+    [[0, 1, 0], [P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1)]], [[0, -1, 0], [P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)]],
+    [[0, 0, 1], [P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)]], [[0, 0, -1], [P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1)]]]) G.push({ p: q, n: q.map(() => f), f });
+  return G;
+}
+function gXf(G, m) { for (const q of G) { q.p = q.p.map(p => M4.pt(m, p)); q.n = q.n.map(v => M4.dir(m, v)); q.f = M4.dir(m, q.f); } return G; }
+function gArc(c, r, a0, a1, out = [], st = TAU / 56) {
+  const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / st));
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; out.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
+  return out;
+}
+function gClean(P) {                         // retire les points confondus consécutifs
+  const o = [], eq = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 1e-9 * (1 + Math.abs(p[0]) + Math.abs(p[1]));
+  for (const p of P) if (!o.length || !eq(p, o[o.length - 1])) o.push(p);
+  while (o.length > 3 && eq(o[0], o[o.length - 1])) o.pop();
+  return o;
+}
+function earclip(P) {                        // triangulation d'un contour simple (sens trigo), même concave
+  const I = P.map((_, i) => i), T = [], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  let k = 0, miss = 0;
+  while (I.length > 3 && miss < I.length) {
+    const n = I.length; k %= n;
+    const i0 = I[(k + n - 1) % n], i1 = I[k], i2 = I[(k + 1) % n], a = P[i0], b = P[i1], c = P[i2];
+    let ear = cr(a, b, c) > 1e-12;
+    if (ear) for (const j of I) if (j !== i0 && j !== i1 && j !== i2 && cr(a, b, P[j]) >= 0 && cr(b, c, P[j]) >= 0 && cr(c, a, P[j]) >= 0) { ear = false; break; }
+    if (ear) { T.push([i0, i1, i2]); I.splice(k, 1); miss = 0; } else { k++; miss++; }
+  }
+  if (I.length === 3) T.push([I[0], I[1], I[2]]);
+  return T;
+}
+function hull2(L, r1, r2, x0 = 0) {          // enveloppe convexe des cercles (x0, r1) et (x0 + L, r2)
+  if (Math.abs(r1 - r2) >= L) return gArc([r1 >= r2 ? x0 : x0 + L, 0], Math.max(r1, r2), 0, TAU).slice(0, -1);
+  const p = Math.acos((r1 - r2) / L), o = [];
+  gArc([x0 + L, 0], r2, -p, p, o); gArc([x0, 0], r1, p, TAU - p, o);
+  return o;
+}
+function link2(L, rA, rB, hA, hB, f) {       // bielle / bras : œil A en (0,0), œil B en (L,0), corps effilé raccordé par des congés
+  const u = norm([L, hB - hA, 0]), nu = [-u[1], u[0]], P0 = [nu[0] * f, hA + nu[1] * f];
+  const ctr = (C, r, far) => {               // centre du congé tangent à l'œil (C, r) et au bord du corps
+    const D = [P0[0] - C[0], P0[1] - C[1]], du = D[0] * u[0] + D[1] * u[1], q = du * du - D[0] * D[0] - D[1] * D[1] + (r + f) * (r + f);
+    if (q < 0) return null;
+    const s = -du + (far ? 1 : -1) * Math.sqrt(q);
+    return { x: P0[0] + u[0] * s, y: P0[1] + u[1] * s, s };
+  };
+  const CA = ctr([0, 0], rA, true), CB = ctr([L, 0], rB, false);
+  if (!CA || !CB || CA.s >= CB.s || rA <= hA || rB <= hB) return hull2(L, rA, rB);
+  const wr = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const tA = Math.atan2(CA.y, CA.x), tB = Math.atan2(CB.y, CB.x - L), aN = Math.atan2(-nu[1], -nu[0]), b0 = tB + Math.PI;
+  const up = [];
+  gArc([L, 0], rB, 0, tB, up);                                  // œil B, côté extérieur
+  gArc([CB.x, CB.y], f, b0, b0 + wr(aN - b0), up);              // congé côté B
+  gArc([CA.x, CA.y], f, aN, aN + wr(tA + Math.PI - aN), up);    // congé côté A
+  gArc([0, 0], rA, tA, Math.PI, up);                            // œil A jusqu'à son point le plus à gauche
+  return up.concat(up.slice(1, -1).reverse().map(p => [p[0], -p[1]]));
+}
+function rrect(x0, y0, x1, y1, r) {          // rectangle à coins arrondis (sens trigo)
+  const o = [];
+  gArc([x1 - r, y0 + r], r, -Math.PI / 2, 0, o); gArc([x1 - r, y1 - r], r, 0, Math.PI / 2, o);
+  gArc([x0 + r, y1 - r], r, Math.PI / 2, Math.PI, o); gArc([x0 + r, y0 + r], r, Math.PI, 1.5 * Math.PI, o);
+  return o;
+}
+
+// ---- moteur de rendu
+function makeGL3(cv) {
+  const opt = { antialias: true, alpha: false, depth: true };
+  let gl = null;
+  try { gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt); } catch (e) { gl = null; }
+  if (!gl) return null;
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump';
+  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = (vs, fs) => {
+    const p = gl.createProgram(), sh = [shader(gl.VERTEX_SHADER, vs), shader(gl.FRAGMENT_SHADER, 'precision ' + hp + ' float;\n' + fs)];
+    for (const s of sh) gl.attachShader(p, s);
+    gl.linkProgram(p);
+    return () => {   // résultat lu plus tard : les cinq programmes se compilent en même temps
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map(s => gl.getShaderInfoLog(s) || '').join('') + gl.getProgramInfoLog(p));
+    const u = {}, a = {};
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const k = gl.getActiveUniform(p, i).name; u[k] = gl.getUniformLocation(p, k); }
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i--;) { const k = gl.getActiveAttrib(p, i).name; a[k] = gl.getAttribLocation(p, k); }
+    return { p, u: new Proxy(u, { get: (o, k) => o[k] || null }), a };
+    };
+  };
+  // ombre douce : 9 lectures filtrées de la carte d'ombre (profondeur codée en RGBA, lisible par tous les navigateurs WebGL)
+  const SHD = `uniform sampler2D uSh; uniform float uTx; uniform float uShOn;
+float unpackD(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+float shTap(vec2 uv, float z) {
+  vec2 t = uv / uTx - 0.5, f = fract(t), b = (floor(t) + 0.5) * uTx;
+  float s0 = step(z, unpackD(texture2D(uSh, b))), s1 = step(z, unpackD(texture2D(uSh, b + vec2(uTx, 0.0))));
+  float s2 = step(z, unpackD(texture2D(uSh, b + vec2(0.0, uTx)))), s3 = step(z, unpackD(texture2D(uSh, b + vec2(uTx))));
+  return mix(mix(s0, s1, f.x), mix(s2, s3, f.x), f.y);
+}
+float shadowAt(vec4 l, float bias) {
+  if (uShOn < 0.5) return 1.0;
+  vec3 q = l.xyz / l.w * 0.5 + 0.5;
+  if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0 || q.z >= 1.0) return 1.0;
+  float s = 0.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += shTap(q.xy + vec2(float(i), float(j)) * uTx * 1.6, q.z - bias);
+  return s / 9.0;
+}
+`;
+  let PS, PD, PF, PB, PL;
+  try {
+    PS = prog(`attribute vec3 aP; attribute vec3 aN; uniform mat4 uVP; uniform mat4 uM; uniform mat4 uLVP;
+varying vec3 vP; varying vec3 vN; varying vec4 vL;
+void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = (uM * vec4(aN, 0.0)).xyz; vL = uLVP * w; gl_Position = uVP * w; }`,
+    SHD + `varying vec3 vP; varying vec3 vN; varying vec4 vL;
+uniform vec3 uCol; uniform vec3 uEye; uniform vec3 uL1; uniform vec3 uL2; uniform float uSpec; uniform float uShin; uniform float uA;
+void main() {
+  vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uEye - vP);
+  float d1 = max(dot(N, uL1), 0.0), d2 = max(dot(N, uL2), 0.0);
+  float s = shadowAt(vL, 0.0006 + 0.0018 * (1.0 - d1));
+  vec3 c = uCol * mix(vec3(0.20, 0.19, 0.18), vec3(0.50, 0.53, 0.58), 0.5 + 0.5 * N.y);
+  c += uCol * (0.85 * d1 * s + 0.40 * d2);
+  c += uSpec * (pow(max(dot(N, normalize(uL1 + V)), 0.0), uShin) * s + 0.5 * pow(max(dot(N, normalize(uL2 + V)), 0.0), uShin));
+  c += 0.08 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  gl_FragColor = vec4(pow(c, vec3(0.4545)), uA);
+}`);
+    PD = prog(`attribute vec3 aP; uniform mat4 uLVP; uniform mat4 uM; void main() { gl_Position = uLVP * uM * vec4(aP, 1.0); }`,
+      `void main() { vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0)); gl_FragColor = e - e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0); }`);
+    PF = prog(`attribute vec3 aP; uniform mat4 uVP; uniform mat4 uLVP; varying vec3 vP; varying vec4 vL;
+void main() { vP = aP; vL = uLVP * vec4(aP, 1.0); gl_Position = uVP * vec4(aP, 1.0); }`,
+    SHD + `varying vec3 vP; varying vec4 vL; uniform vec3 uC; uniform float uR;
+void main() { float s = shadowAt(vL, 0.0012); float r = length(vP.xz - uC.xz) / uR; gl_FragColor = vec4(0.13, 0.16, 0.22, (1.0 - s) * 0.3 * (1.0 - smoothstep(0.5, 1.0, r))); }`);
+    PB = prog(`attribute vec2 aQ; varying float vY; void main() { vY = aQ.y * 0.5 + 0.5; gl_Position = vec4(aQ, 0.0, 1.0); }`,
+      `varying float vY; uniform vec3 uTop; uniform vec3 uBot; void main() { gl_FragColor = vec4(mix(uBot, uTop, smoothstep(0.0, 1.0, vY)), 1.0); }`);
+    // traits : chaque segment est un ruban de largeur constante à l'écran (gl.lineWidth est limité à 1 px)
+    PL = prog(`attribute vec3 aA; attribute vec3 aB; attribute vec2 aC; uniform mat4 uVP; uniform mat4 uM; uniform vec2 uRes; uniform float uW;
+void main() {
+  vec4 a = uVP * uM * vec4(aA, 1.0), b = uVP * uM * vec4(aB, 1.0);
+  if (a.w < 1e-3 || b.w < 1e-3) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float l = length(d);
+  d = l > 1e-5 ? d / l : vec2(1.0, 0.0);
+  vec4 p = mix(a, b, aC.x);
+  p.xy += (vec2(-d.y, d.x) * aC.y + d * (aC.x * 2.0 - 1.0)) * uW * 2.0 / uRes * p.w;
+  gl_Position = p;
+}`, `uniform vec4 uCol; void main() { gl_FragColor = uCol; }`);
+    [PS, PD, PF, PB, PL] = [PS, PD, PF, PB, PL].map(lire => lire());
+  } catch (e) { console.warn('Vue 3D : WebGL indisponible, rendu 2D utilisé.', e); return null; }
+  let on = [];
+  const attrs = list => {   // les mêmes entrées restent ouvertes d'un tracé à l'autre
+    const L = list.filter(([l]) => l !== undefined && l >= 0);
+    if (L.length !== on.length || L.some(([l], i) => l !== on[i])) { for (const l of on) gl.disableVertexAttribArray(l); on = L.map(([l]) => l); for (const l of on) gl.enableVertexAttribArray(l); }
+    for (const [l, n, st, of] of L) gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, of);
+  };
+  const buf = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  const LATTR = [[PL.a.aA, 3, 32, 0], [PL.a.aB, 3, 32, 12], [PL.a.aC, 2, 32, 24]], CORNERS = [0, -1, 0, 1, 1, -1, 1, -1, 0, 1, 1, 1];
+  const pushSeg = (o, a, b) => { for (let c = 0; c < 12; c += 2) o.push(a[0], a[1], a[2], b[0], b[1], b[2], CORNERS[c], CORNERS[c + 1]); };
+  // carte d'ombre vue depuis la lumière principale
+  const SM = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), shTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  const shRb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, shRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SM, SM);
+  const shFb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shTex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shRb);
+  const shOK = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const bBg = buf(new Float32Array([-1, -1, 3, -1, -1, 3])), bFl = gl.createBuffer(), bDyn = gl.createBuffer();
+  // maillage : triangles orientés vers l'extérieur ; arêtes : vives (toujours tracées) ou lisses (tracées si elles forment le contour apparent)
+  function sommets(G) {
+    let T = 0; for (const q of G) T += q.t ? q.t.length : Math.max(0, q.p.length - 2);
+    const v = new Float32Array(T * 18); let o = 0;
+    const put = (a, m) => { v[o++] = a[0]; v[o++] = a[1]; v[o++] = a[2]; v[o++] = m[0]; v[o++] = m[1]; v[o++] = m[2]; };
+    for (const q of G) {
+      const p = q.p, N = q.n, f = q.f, m = q.t ? q.t.length : p.length - 2;
+      for (let r = 0; r < m; r++) {
+        const t = q.t && q.t[r], i = t ? t[0] : 0, j = t ? t[1] : r + 1, k = t ? t[2] : r + 2, A = p[i], B = p[j], C = p[k];
+        const x1 = B[0] - A[0], y1 = B[1] - A[1], z1 = B[2] - A[2], x2 = C[0] - A[0], y2 = C[1] - A[1], z2 = C[2] - A[2];
+        put(A, N[i]);
+        if ((y1 * z2 - z1 * y2) * f[0] + (z1 * x2 - x1 * z2) * f[1] + (x1 * y2 - y1 * x2) * f[2] < 0) { put(C, N[k]); put(B, N[j]); } else { put(B, N[j]); put(C, N[k]); }
+      }
+    }
+    return v;
+  }
+  let TAB = Array.from({ length: 8 }, () => new Int32Array(0));   // tables de travail, agrandies au besoin
+  function edges(G) {
+    let lo = Infinity, hi = -Infinity, M = 0;
+    for (const q of G) { M += q.p.length; for (const p of q.p) for (let i = 0; i < 3; i++) { const c = p[i]; if (c < lo) lo = c; if (c > hi) hi = c; } }
+    // sommets confondus (au 1/20000 près) : même numéro ; une arête est un couple de numéros (tables de hachage en entiers)
+    const s = 2e4 / Math.max(1e-9, hi - lo); let cap = 64; while (cap < 2 * M) cap *= 2;
+    if (TAB[0].length < cap) TAB = TAB.map(() => new Int32Array(cap));
+    const mk = cap - 1, [tv, te, X, Y, Z, A, B, N] = TAB, pa = [], pb = [], f0 = [], f1 = [], K = []; tv.fill(0, 0, cap); te.fill(0, 0, cap);
+    let nv = 0, ne = 0, ns = 0;
+    const melange = h => (h ^ h >>> 13) & mk;
+    for (const q of G) {
+      const P = q.p, m = P.length;
+      for (let j = 0; j < m; j++) {
+        const p = P[j], x = Math.round(p[0] * s), y = Math.round(p[1] * s), z = Math.round(p[2] * s);
+        let h = melange(Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)), i;
+        while ((i = tv[h]) && (X[i - 1] !== x || Y[i - 1] !== y || Z[i - 1] !== z)) h = h + 1 & mk;
+        if (!i) { X[nv] = x; Y[nv] = y; Z[nv] = z; i = tv[h] = ++nv; }
+        K[j] = i;
+      }
+      for (let j = 0; j < m; j++) {
+        const j2 = j + 1 < m ? j + 1 : 0, a = Math.min(K[j], K[j2]), b = Math.max(K[j], K[j2]); if (a === b) continue;
+        let h = melange(Math.imul(a, 73856093) ^ Math.imul(b, 19349663)), i;
+        while ((i = te[h]) && (A[i - 1] !== a || B[i - 1] !== b)) h = h + 1 & mk;
+        if (!i) { A[ne] = a; B[ne] = b; pa[ne] = P[j]; pb[ne] = P[j2]; f0[ne] = q.f; N[ne] = 1; te[h] = ++ne; }
+        else if (++N[i - 1] === 2) f1[i - 1] = q.f;
+      }
+    }
+    for (let i = 0; i < ne; i++) if (N[i] === 2 && dot(f0[i], f1[i]) > .8) { N[i] = -1; ns++; }
+    const crease = new Float32Array((ne - ns) * 48), smooth = new Float32Array(ns * 12); let c = 0, l = 0;
+    for (let i = 0; i < ne; i++) {
+      const a = pa[i], b = pb[i];
+      if (N[i] < 0) for (const v of [a, b, f0[i], f1[i]]) { smooth[l++] = v[0]; smooth[l++] = v[1]; smooth[l++] = v[2]; }
+      else for (let k = 0; k < 12; k += 2) { crease[c++] = a[0]; crease[c++] = a[1]; crease[c++] = a[2]; crease[c++] = b[0]; crease[c++] = b[1]; crease[c++] = b[2]; crease[c++] = CORNERS[k]; crease[c++] = CORNERS[k + 1]; }
+    }
+    return { crease, smooth };
+  }
+  const lin = c => Math.pow(c / 255 * .9 + .1, 2.2);   // couleur CSS → lumière linéaire (légèrement éclaircie)
+  // maillage d'une pièce ; av : celui du même rang dans la scène précédente, gardé s'il est identique, réécrit dans les mêmes tampons s'il a la même taille
+  const ecrire = (b, n, d) => { if (!b || n !== d.length) { if (b) gl.deleteBuffer(b); return d.length ? buf(d) : null; } gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); return b; };
+  function maille(G, av) {
+    const v = sommets(G);
+    if (av && av.v.length === v.length) { let i = 0; while (i < v.length && av.v[i] === v[i]) i++; if (i === v.length) return av; }
+    if (!av) av = { v: [], en: 0 };
+    const e = edges(G), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const g of G) for (const p of g.p) for (let i = 0; i < 3; i++) { const c = p[i]; if (c < lo[i]) lo[i] = c; if (c > hi[i]) hi[i] = c; }
+    return { v, vb: ecrire(av.vb, av.v.length, v), n: v.length / 6, eb: ecrire(av.eb, av.en * 8, e.crease), en: e.crease.length / 8, smooth: e.smooth, ctr: mul(add(lo, hi), .5) };
+  }
+  let parts = [], mailles = [];
+  function drawSurf(p, M) {
+    gl.uniformMatrix4fv(PS.u.uM, false, M); gl.uniform3fv(PS.u.uCol, p.col);
+    gl.uniform1f(PS.u.uSpec, p.spec); gl.uniform1f(PS.u.uShin, p.shin); gl.uniform1f(PS.u.uA, p.alpha);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); attrs([[PS.a.aP, 3, 24, 0], [PS.a.aN, 3, 24, 12]]);
+    gl.drawArrays(gl.TRIANGLES, 0, p.n);
+  }
+  function lineSetup(VP, w, h, M) { gl.useProgram(PL.p); gl.uniformMatrix4fv(PL.u.uVP, false, VP); gl.uniform2f(PL.u.uRes, w, h); if (M) gl.uniformMatrix4fv(PL.u.uM, false, M); }
+  function strokes(list, Mb, eye, VP, w, h, dpr) {   // arêtes vives + contours apparents (calculés dans le repère de chaque pièce)
+    lineSetup(VP, w, h);
+    const out = [], rng = [];
+    for (const p of list) {
+      const s = p.smooth, c = M4.inv(Mb(p.body), eye), n0 = out.length;
+      for (let i = 0; i < s.length; i += 12) {
+        const vx = c[0] - s[i], vy = c[1] - s[i + 1], vz = c[2] - s[i + 2];
+        if ((s[i + 6] * vx + s[i + 7] * vy + s[i + 8] * vz > 0) !== (s[i + 9] * vx + s[i + 10] * vy + s[i + 11] * vz > 0))
+          for (let k = 0; k < 12; k += 2) out.push(s[i], s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5], CORNERS[k], CORNERS[k + 1]);
+      }
+      rng.push([n0 / 8, (out.length - n0) / 8]);
+    }
+    if (out.length) { gl.bindBuffer(gl.ARRAY_BUFFER, bDyn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); }
+    list.forEach((p, i) => {
+      gl.uniformMatrix4fv(PL.u.uM, false, Mb(p.body)); gl.uniform4fv(PL.u.uCol, p.ink);
+      if (p.eb) { gl.uniform1f(PL.u.uW, .62 * dpr); gl.bindBuffer(gl.ARRAY_BUFFER, p.eb); attrs(LATTR); gl.drawArrays(gl.TRIANGLES, 0, p.en); }
+      if (rng[i][1]) { gl.uniform1f(PL.u.uW, .72 * dpr); gl.bindBuffer(gl.ARRAY_BUFFER, bDyn); attrs(LATTR); gl.drawArrays(gl.TRIANGLES, rng[i][0], rng[i][1]); }
+    });
+  }
+  const E = {
+    VP: I4, V: I4, W: 1, H: 1,
+    setParts(list) {   // list : [{ body, geo, col [r,g,b] 0–255, alpha, spec, shin, shadow, layer, ink }]
+      const av = mailles, libres = new Set(av), vus = new Map();
+      mailles = list.map((q, i) => { let m = vus.get(q.geo); if (!m) vus.set(q.geo, m = maille(q.geo, libres.delete(av[i]) ? av[i] : null)); return m; });
+      for (const m of libres) { gl.deleteBuffer(m.vb); if (m.eb) gl.deleteBuffer(m.eb); }
+      parts = list.map((q, i) => {
+        const m = mailles[i], alpha = q.alpha === undefined ? 1 : q.alpha;
+        return { body: q.body, alpha, spec: q.spec === undefined ? .3 : q.spec, shin: q.shin || 40, shadow: q.shadow !== false && alpha >= 1, layer: q.layer || 0,
+          col: q.col.map(lin), ink: q.ink || [...q.col.map(c => c * .42 / 255), alpha < 1 ? .32 : .9],
+          vb: m.vb, n: m.n, eb: m.eb, en: m.en, smooth: m.smooth, ctr: m.ctr };
+      });
+    },
+    lineSet(old, segs) {   // tracé libre (trajectoire…) : [ax, ay, az, bx, by, bz, …] dans le repère du bâti
+      if (old && old.vb) gl.deleteBuffer(old.vb);
+      const v = []; for (let i = 0; i + 5 < segs.length; i += 6) pushSeg(v, [segs[i], segs[i + 1], segs[i + 2]], [segs[i + 3], segs[i + 4], segs[i + 5]]);
+      return { vb: v.length ? buf(new Float32Array(v)) : null, n: v.length / 8 };
+    },
+    render(o) {   // o : W, H, dpr, eye, tgt, fov, c (centre), r (rayon), floor (y du sol), bodies { id: matrice }, extra [{ vb, n, col, w }]
+      const w = Math.max(1, Math.round(o.W * o.dpr)), h = Math.max(1, Math.round(o.H * o.dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const dc = Math.hypot(o.eye[0] - o.c[0], o.eye[1] - o.c[1], o.eye[2] - o.c[2]);
+      const V = M4.look(o.eye, o.tgt, Y), VP = M4.mul(M4.persp(o.fov, w / h, Math.max(dc - o.r * 2, dc * .02), dc + o.r * 2.5), V);
+      Object.assign(E, { VP, V, W: o.W, H: o.H });
+      const rt = [V[0], V[4], V[8]], up = [V[1], V[5], V[9]], bk = [V[2], V[6], V[10]];
+      const L1 = norm([-.38, 1, .42]), L2 = norm(add(add(bk, mul(up, .55)), mul(rt, -.45)));   // lumière fixe (ombres) + lumière d'appoint côté observateur
+      const LVP = M4.mul(M4.ortho(o.r * 1.15, o.r * 1.4, o.r * 4.6), M4.look(add(o.c, mul(L1, o.r * 3)), o.c, Y));
+      const Mb = id => o.bodies[id] || I4, opaque = parts.filter(p => p.alpha >= 1), clear = parts.filter(p => p.alpha < 1);
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+      if (shOK) {   // 1. carte d'ombre
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SM, SM);
+        gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.cullFace(gl.FRONT); gl.useProgram(PD.p); gl.uniformMatrix4fv(PD.u.uLVP, false, LVP);
+        for (const p of opaque) if (p.shadow) { gl.uniformMatrix4fv(PD.u.uM, false, Mb(p.body)); gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); attrs([[PD.a.aP, 3, 24, 0]]); gl.drawArrays(gl.TRIANGLES, 0, p.n); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex);
+      const shadowUnis = P => { gl.uniform1i(P.u.uSh, 0); gl.uniform1f(P.u.uTx, 1 / SM); gl.uniform1f(P.u.uShOn, shOK ? 1 : 0); gl.uniformMatrix4fv(P.u.uLVP, false, LVP); };
+      // 2. fond légèrement dégradé, puis sol qui ne montre que l'ombre portée
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      gl.useProgram(PB.p); gl.uniform3f(PB.u.uTop, 1, 1, 1); gl.uniform3f(PB.u.uBot, .925, .94, .958);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bBg); attrs([[PB.a.aQ, 2, 8, 0]]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (o.eye[1] > o.floor) {
+        const fy = o.floor, R = o.r * 3, x0 = o.c[0] - R, x1 = o.c[0] + R, z0 = o.c[2] - R, z1 = o.c[2] + R;
+        gl.bindBuffer(gl.ARRAY_BUFFER, bFl); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, fy, z0, x1, fy, z0, x1, fy, z1, x0, fy, z0, x1, fy, z1, x0, fy, z1]), gl.DYNAMIC_DRAW);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(PF.p); gl.uniformMatrix4fv(PF.u.uVP, false, VP); shadowUnis(PF); gl.uniform3fv(PF.u.uC, o.c); gl.uniform1f(PF.u.uR, o.r * 1.35);
+        attrs([[PF.a.aP, 3, 12, 0]]); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.disable(gl.BLEND);
+      }
+      // 3. pièces opaques, légèrement repoussées en profondeur pour que leurs arêtes passent devant
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+      const surfUnis = () => { gl.useProgram(PS.p); gl.uniformMatrix4fv(PS.u.uVP, false, VP); shadowUnis(PS); gl.uniform3fv(PS.u.uL1, L1); gl.uniform3fv(PS.u.uL2, L2); gl.uniform3fv(PS.u.uEye, o.eye); };
+      surfUnis();
+      for (const p of opaque) drawSurf(p, Mb(p.body));
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      // 4. arêtes et contours apparents, puis tracés (trajectoire…), cachés par les pièces situées devant
+      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);   // rubans de trait : jamais éliminés
+      strokes(opaque, Mb, o.eye, VP, w, h, o.dpr);
+      if (o.extra && o.extra.length) {
+        lineSetup(VP, w, h, I4);
+        for (const s of o.extra) if (s.vb && s.n) { gl.uniform4fv(PL.u.uCol, s.col); gl.uniform1f(PL.u.uW, s.w * o.dpr); gl.bindBuffer(gl.ARRAY_BUFFER, s.vb); attrs(LATTR); gl.drawArrays(gl.TRIANGLES, 0, s.n); }
+      }
+      // 5. pièces transparentes : faces arrière puis faces avant (de l'enveloppe extérieure vers l'intérieur), sans écrire la profondeur
+      if (clear.length) {
+        const dist = p => { const c = M4.pt(Mb(p.body), p.ctr); return Math.hypot(c[0] - o.eye[0], c[1] - o.eye[1], c[2] - o.eye[2]); };
+        surfUnis(); gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.FRONT); for (const p of clear.slice().sort((a, b) => b.layer - a.layer || dist(b) - dist(a))) drawSurf(p, Mb(p.body));
+        gl.cullFace(gl.BACK); for (const p of clear.slice().sort((a, b) => a.layer - b.layer || dist(b) - dist(a))) drawSurf(p, Mb(p.body));
+        gl.disable(gl.CULL_FACE); strokes(clear, Mb, o.eye, VP, w, h, o.dpr);
+      }
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    },
+    proj(p) {   // point 3D → pixels CSS de la vue (pour les étiquettes)
+      const m = E.VP, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      return [(x / w * .5 + .5) * E.W, (.5 - y / w * .5) * E.H, w];
+    }
+  };
+  return E;
+}
+
+// ---- cadrage : les points F.pts de la scène (ou les coins de sa boîte englobante) doivent tenir dans la vue
+const FOV = 30 * DEG;
+let GL3, gl3Key = '', gl3F = null, camDist = 1;
+function camBasis(yaw, pitch) { const cp = Math.cos(pitch), fw = [-cp * Math.sin(yaw), -Math.sin(pitch), -cp * Math.cos(yaw)], rt = norm(cross(fw, Y)); return { fw, rt, up: cross(rt, fw) }; }
+const scenePts = F => F.pts || [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i & 1 ? F.hi[0] : F.lo[0], i & 2 ? F.hi[1] : F.lo[1], i & 4 ? F.hi[2] : F.lo[2]]);
+function camFit(F, yaw, pitch, asp, c) {     // distance minimale depuis la direction (yaw, pitch), visée sur c
+  const { fw, rt, up } = camBasis(yaw, pitch), ty = Math.tan(FOV / 2) * .88, tx = ty * asp;
+  let d = 0;
+  for (const q of scenePts(F)) { const r = sub(q, c), z = dot(r, fw); d = Math.max(d, Math.abs(dot(r, rt)) / tx - z, Math.abs(dot(r, up)) / ty - z); }
+  return d;
+}
+function camAim(F, asp, yaw, pitch) {        // point visé qui centre l'image de la scène vue depuis (yaw, pitch) (la perspective grossit l'avant)
+  const { fw, rt, up } = camBasis(yaw, pitch);
+  let c = F.c;
+  for (let k = 0; k < 4; k++) {
+    const d = camFit(F, yaw, pitch, asp, c);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of scenePts(F)) {
+      const r = sub(q, c), w = d + dot(r, fw), x = dot(r, rt) / w, y = dot(r, up) / w;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    c = add(c, add(mul(rt, (x0 + x1) / 2 * d), mul(up, (y0 + y1) / 2 * d)));
+  }
+  return c;
+}
+function camFrame(F, asp) {                  // visée et distance, recalculées si la scène ou la forme de la vue change
+  if (F.asp === asp) return;
+  F.asp = asp; F.aim = camAim(F, asp, CAM_ISO.yaw, CAM_ISO.pitch); F.aimF = camAim(F, asp, 0, 0);
+  F.dist = Math.max(camFit(F, CAM_ISO.yaw, CAM_ISO.pitch, asp, F.aim), camFit(F, 0, 0, asp, F.aim));
+  F.zoomF = camFit(F, 0, 0, asp, F.aimF) / F.dist;   // vue de face : son propre centrage et son propre zoom
+}
+function camEye(F) {
+  const d = camDist * cam.zoom, cp = Math.cos(cam.pitch), tgt = add(F.aim || F.c, cam.pan);
+  return { tgt, eye: [tgt[0] + d * cp * Math.sin(cam.yaw), tgt[1] + d * Math.sin(cam.pitch), tgt[2] + d * cp * Math.cos(cam.yaw)] };
+}
+function overlay3D(ctx, W, H, C) {   // aide et trièdre, dessinés par-dessus la vue WebGL
+  label(ctx, W < 480 ? 'Glisser : tourner · molette ou pincer : zoom' : 'Glisser : tourner · clic droit : déplacer · molette : zoom · double-clic : réinitialiser', W - 10, H - 12, C, 'right', '11.5px system-ui, sans-serif', C.muted);
+  const V = GL3.V, rt = [V[0], V[4], V[8]], up = [V[1], V[5], V[9]], o = [30, H - 28];
+  ctx.lineWidth = 1.4;
+  for (const [ax, nm] of [[X, 'x₀'], [Y, 'y₀'], [Z, 'z₀']]) {
+    const d = [dot(ax, rt), -dot(ax, up)], tip = [o[0] + d[0] * 24, o[1] + d[1] * 24];
+    ctx.strokeStyle = C.muted; ctx.fillStyle = C.muted; seg(ctx, o, tip);
+    if (Math.hypot(d[0], d[1]) > .15) arrowHead(ctx, tip, d, 6);
+    label(ctx, nm, o[0] + d[0] * 36, o[1] + d[1] * 36, C, 'center', 'italic 12px Cambria, serif', C.muted);
+  }
+}
+function gl3Off() { GL3 = null; $('v3dgl').hidden = true; $('v3d').parentNode.classList.add('nogl'); }
+function draw3D() {
+  if (GL3 === undefined) {
+    let E = null;
+    try { E = makeGL3($('v3dgl')); } catch (e) { console.warn(e); }
+    if (E) { GL3 = E; $('v3dgl').addEventListener('webglcontextlost', ev => { ev.preventDefault(); gl3Off(); dirty = true; }); } else gl3Off();
+  }
+  if (GL3) { try { draw3DGL(); return; } catch (e) { console.error('Vue 3D WebGL :', e); gl3Off(); } }
+  draw3DCanvas();
+}
+
+/* ======================= Vue 3D WebGL : scène de la page =======================
+   La page a z vers le haut, le moteur y : ZUP envoie (x, y, z) de la page sur (x, z, −y) du moteur. Avec les mêmes
+   angles (yaw, pitch), on retrouve donc les vues du rendu 2D. Chaque solide est modélisé une fois dans sa base
+   (R₁ pour la toupie et l'avion), puis placé à chaque image par sa matrice de rotation, tirée des angles. */
+const ZUP = M4.axes([1, 0, 0], [0, 0, -1], [0, 1, 0]);
+const zup = p => M4.pt(ZUP, p);
+const rotM = M => M4.mul(ZUP, M4.axes(col(M, 0), col(M, 1), col(M, 2)));   // base tournée (matrice 3×3 de la page) → position du solide
+const PAINT = { spec: .32, shin: 48 }, GLOSS = { spec: .5, shin: 70 }, BATI = { spec: .14, shin: 22 }, PLANE = { alpha: .13, spec: .2, shin: 30 };
+function gCyl(r, z0, z1, seg = 40, ch = 0) {   // cylindre d'axe z local, chanfreins ch aux deux bouts
+  if (z1 < z0) [z0, z1] = [z1, z0];
+  ch = Math.min(ch, .45 * (z1 - z0), .45 * r);
+  return gLathe(ch > 0 ? [[0, z0], [r - ch, z0], [r, z0 + ch], [r, z1 - ch], [r - ch, z1], [0, z1]] : [[0, z0], [r, z0], [r, z1], [0, z1]], seg);
+}
+const gDisk = (r, seg = 72) => gLathe([[r, 0], [0, 0]], seg);   // disque plat, normale z local
+function glToupie(put, id) {   // base de R₁ : pointe en O, axe de symétrie z₁, repère suivant x₁ sur le dessus
+  const R = .55, h = 1, H = 1.14, prof = [[0, 0], [R, h], [R, H]];
+  put(id, gLathe(prof, 48), rgb('#a9c2f7'), PAINT);
+  // bandes foncées : les mêmes facettes que le corps, tracées après lui (elles le recouvrent exactement), sans trait
+  put(id, gLathe(prof, 48).filter((q, j) => (j % 48 >> 1) % 2 === 0), rgb('#3b6fd8'), Object.assign({ ink: [0, 0, 0, 0] }, PAINT));
+  put(id, gLathe([[R, H], [0, H]], 48), rgb('#7fa3ef'), PAINT);
+  put(id, gBox([R * .5, 0, H + .02], R * .5, .05, .02), rgb('#e0443c'), PAINT);   // repère de rotation propre (suivant x₁)
+  put(id, gCyl(.06, H, 1.6, 20, .015), rgb('#284f9e'), PAINT);
+}
+function glAvion(put, id) {   // base de R₁ : x₁ axe de l'avion (vers l'avant), y₁ aile gauche, z₁ vers le haut
+  const cF = rgb('#c9d3e3'), cW = rgb('#3b6fd8'), cT = rgb('#5b8ff2'), FIN = M4.axes([1, 0, 0], [0, 0, 1], [0, -1, 0]);
+  put(id, gXf(gLathe([[0, -1.47], [.045, -1.44], [.09, -1.34], [.13, -1.18], [.15, -1], [.15, .78], [.145, .95]], 40), ALONG_X()), cF, GLOSS);   // fuselage
+  put(id, gXf(gLathe([[.145, .95], [.125, 1.12], [.09, 1.26], [.045, 1.36], [0, 1.4]], 40), ALONG_X()), rgb('#9fb0c9'), GLOSS);                // nez
+  put(id, gExtrude([[.3, 0], [.18, 1.27], [-.12, 1.27], [-.2, 0], [-.12, -1.27], [.18, -1.27]], -.025, .025), cW, PAINT);                      // ailes
+  const pod = y => gXf(gLathe([[0, -.15], [.03, -.13], [.045, -.08], [.045, .17], [.03, .23], [0, .25]], 20), ALONG_X([0, y, 0]));
+  put(id, pod(1.29), rgb('#0f9d6b'), GLOSS);    // saumon gauche (vert)
+  put(id, pod(-1.29), rgb('#e0443c'), GLOSS);   // saumon droit (rouge)
+  put(id, gExtrude([[-1.03, 0], [-1.16, .5], [-1.31, .5], [-1.34, 0], [-1.31, -.5], [-1.16, -.5]], 0, .04), cT, PAINT);   // empennage horizontal
+  put(id, gXf(gExtrude([[-1, .1], [-1.22, .52], [-1.34, .52], [-1.38, .1]], -.022, .022), FIN), cT, PAINT);                // dérive
+  const cab = []; for (let i = 0; i <= 12; i++) { const t = Math.PI * i / 12; cab.push([.085 * Math.sin(t), .62 - .22 * Math.cos(t)]); }
+  put(id, gXf(gLathe(cab, 32), ALONG_X([0, 0, .1])), rgb('#284f9e'), GLOSS);   // cockpit
+}
+function glEquilibreuse(put) {   // châssis S₀ (fixe), fusée F (base R₁), roue S (base R₂) ; OG = l x₁
+  const l = 1.05, g = rgb('#a9b0ba'), cF = rgb('#5b8ff2'), cS = rgb('#22a77c');
+  put(0, gExtrude(rrect(-.7, -.7, .7, .7, .08), -1.37, -1.23), g, BATI);
+  put(0, gCyl(.11, -1.23, -.16, 24), g, BATI);
+  put(1, gCyl(.15, -.16, .16, 32, .02), cF, PAINT);
+  put(1, gXf(gCyl(.06, 0, 1.55, 16), ALONG_X()), cF, PAINT);
+  put(2, gXf(gCyl(.66, l - .11, l + .11, 64, .03), ALONG_X()), rgb('#1f6f55'), PAINT);
+  put(2, gXf(gCyl(.42, l - .115, l + .115, 48), ALONG_X()), cS, PAINT);
+  put(2, gXf(gCyl(.13, l - .17, l + .17, 24, .02), ALONG_X()), cS, PAINT);
+  put(2, gBox([l + .12, 0, .54], .03, .04, .13), rgb('#e08600'), PAINT);   // valve : repère suivant z₂
+}
+function glScene(m, planes, solid, d1) {   // pièces de l'exemple : solide et plans transparents
+  const P = [], put = (body, geo, cl, o) => P.push(Object.assign({ body, geo, col: cl }, o));
+  if (m === 'euler') {
+    if (solid) glToupie(put, 1);
+    if (planes) { put(0, gDisk(1.55), rgb('#9aa3ad'), PLANE); if (d1) put(1, gDisk(1.35), rgb('#2f6fec'), PLANE); }
+  } else if (m === 'cardan') {
+    if (solid) glAvion(put, 1);
+    if (planes) put(0, gDisk(1.7), rgb('#9aa3ad'), Object.assign({}, PLANE, { alpha: .12 }));
+  } else if (solid) glEquilibreuse(put);
+  return P;
+}
+const glPose = (m, b) => m === 'equi' ? { 0: ZUP, 1: rotM(b.M1), 2: rotM(b.M2) } : { 0: ZUP, 1: rotM(b.M3) };
+function lowPts(P) {   // sommets du solide tournant (corps 1), un par petite case : le sol se place sous son point le plus bas
+  const seen = new Set(), o = [];
+  for (const q of P) if (q.body === 1 && !(q.alpha < 1)) for (const g of q.geo) for (const p of g.p) {
+    const k = Math.round(p[0] / .06) + ',' + Math.round(p[1] / .06) + ',' + Math.round(p[2] / .06);
+    if (!seen.has(k)) { seen.add(k); o.push(p); }
+  }
+  return o;
+}
+function glFrame(m) {   // cadrage fixe de l'exemple (le solide peut prendre toutes les orientations) : boule autour de O, coupée en bas
+  const [R, zmin, floor, extra] = m === 'euler' ? [1.95, -.3, 0, [[0, 0, 2.15]]] : m === 'cardan' ? [2.05, -2.05, -1.55, []] : [2.1, -1.4, -1.37, []];
+  const pts = extra.slice();
+  for (let i = 0; i <= 12; i++) for (let j = 0; j < 24; j++) {
+    const a = Math.PI * i / 12, t = TAU * j / 24;
+    pts.push([R * Math.sin(a) * Math.cos(t), R * Math.sin(a) * Math.sin(t), Math.max(zmin, -R * Math.cos(a))]);
+  }
+  const P = pts.map(zup), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of P) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+  const c = mul(add(lo, hi), .5);
+  return { mode: m, pts: P, lo, hi, c, r: Math.max(...P.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]))), floor };
+}
+let gl3Low = [];   // points du solide tournant, pour placer le sol
+function draw3DGL() {
+  const ov = fit($('v3d')); if (!ov) return;
+  const { ctx, W, H } = ov, b = bases(), m = ST.mode, planes = $('cPlanes').checked, solid = $('cSolid').checked, d1 = ST.stage >= 2 || !!ST.build;
+  const key = [m, planes, solid, d1].join('|');
+  if (key !== gl3Key) { const P = glScene(m, planes, solid, d1); GL3.setParts(P); gl3Low = lowPts(P); gl3Key = key; }
+  if (!gl3F || gl3F.mode !== m) gl3F = glFrame(m);
+  const F = gl3F;
+  camFrame(F, W / H); camDist = F.dist;
+  const v = camEye(F);
+  // sol (il ne montre que l'ombre) : la toupie y pose sa pointe, l'avion vole juste au-dessus
+  let floor = F.floor;
+  if (m !== 'equi' && gl3Low.length) {
+    const r = b.M3[2]; let lo = Infinity;
+    for (const p of gl3Low) lo = Math.min(lo, r[0] * p[0] + r[1] * p[1] + r[2] * p[2]);
+    floor = m === 'euler' ? Math.min(0, lo) : lo - .1;
+  }
+  GL3.render({ W, H, dpr: Math.min(2, window.devicePixelRatio || 1), eye: v.eye, tgt: v.tgt, fov: FOV, c: F.c, r: F.r, floor, bodies: glPose(m, b) });
+  ctx.clearRect(0, 0, W, H);
+  overlay(ctx, p => GL3.proj(zup(p)), b, W, H);   // axes, arcs et étiquettes de la page, par-dessus
+}
+
+/* ======================= Figures planes ======================= */
+function figSpecs() {
+  const e = eff(), A = ST.ang;
+  if (ST.mode === 'euler') return [
+    { c: ['z₀', COL.r0], a: [['x₀', COL.r0], ['y₀', COL.r0]], b: [['u', COL.u], ['v', COL.u]], s: 'ψ', ang: e.psi, set: A.psi, rot: 'Rot(z₀, ψ)' },
+    { c: ['u', COL.u], a: [['v', COL.u], ['z₀', COL.r0]], b: [['w', COL.w], ['z₁', COL.r1]], s: 'θ', ang: e.th, set: A.th, rot: 'Rot(u, θ)' },
+    { c: ['z₁', COL.r1], a: [['u', COL.u], ['w', COL.w]], b: [['x₁', COL.r1], ['y₁', COL.r1]], s: 'φ', ang: e.phi, set: A.phi, rot: 'Rot(z₁, φ)' }];
+  if (ST.mode === 'cardan') return [
+    { c: ['z₀', COL.r0], a: [['x₀', COL.r0], ['y₀', COL.r0]], b: [['u', COL.u], ['v', COL.u]], s: 'ψ', ang: e.cpsi, set: A.cpsi, rot: 'Rot(z₀, ψ) lacet' },
+    { c: ['v', COL.u], a: [['z₀', COL.r0], ['u', COL.u]], b: [['w', COL.w], ['x₁', COL.r1]], s: 'θ', ang: e.cth, set: A.cth, rot: 'Rot(v, θ) tangage' },
+    { c: ['x₁', COL.r1], a: [['v', COL.u], ['w', COL.w]], b: [['y₁', COL.r1], ['z₁', COL.r1]], s: 'φ', ang: e.cphi, set: A.cphi, rot: 'Rot(x₁, φ) roulis' }];
+  return [
+    { c: ['z₀', COL.r0], a: [['x₀', COL.r0], ['y₀', COL.r0]], b: [['x₁', COL.r1], ['y₁', COL.r1]], s: 'θ', ang: e.eth, set: A.eth, rot: 'Rot(z₀, θ)' },
+    { c: ['x₁', COL.r1], a: [['y₁', COL.r1], ['z₀', COL.r0]], b: [['y₂', COL.r2], ['z₂', COL.r2]], s: 'φ', ang: e.ephi, set: A.ephi, rot: 'Rot(x₁, φ)' }];
+}
+function drawFig() {
+  const F = fit($('fig')); if (!F) return;
+  const specs = figSpecs(), n = specs.length, col = F.H > 1.3 * F.W, { ctx, W } = F, H = col ? F.H / n : F.H, pw = col ? W : W / n, s = curStep(), conv = $('cConv').checked;   // zone en hauteur (téléphone) : les figures l'une sous l'autre
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, F.H);
+  specs.forEach((sp, i) => {
+    ctx.save(); if (col) ctx.translate(0, H * i);
+    const x0 = col ? 0 : pw * i, cx = x0 + pw / 2, cy = H / 2 + 14, L = Math.min(pw * .36, (H - 90) * .42), active = s === i + 1, done = s > i;
+    if (active) { ctx.fillStyle = '#E6F5FD'; ctx.fillRect(x0 + 4, 4, pw - 8, H - 8); }
+    if (i) { ctx.strokeStyle = '#eceef2'; ctx.lineWidth = 1; if (col) seg2(ctx, [12, 0], [W - 12, 0]); else seg2(ctx, [x0, 12], [x0, H - 12]); }
+    label(ctx, `Figure ${i + 1} : ${sp.rot}`, cx, 20, 'center', '700 13.5px system-ui, sans-serif');
+    ctx.globalAlpha = done ? 1 : .35;
+    const ang = conv ? (sp.set < 0 ? -30 : 30) * DEG : sp.ang;
+    const P = (t, r) => [cx + r * Math.cos(t), cy - r * Math.sin(t)];
+    const vec = (t, color, nm, lw) => {
+      const tip = P(t, L); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+      seg2(ctx, [cx, cy], tip); arrowHead(ctx, tip, [Math.cos(t), -Math.sin(t)], 10);
+      const lp = P(t, L + 20); vlab(ctx, nm, lp[0], lp[1], color, 16);
+    };
+    vec(0, sp.a[0][1], sp.a[0][0], 2); vec(Math.PI / 2, sp.a[1][1], sp.a[1][0], 2);
+    if (done || Math.abs(ang) > .01) { vec(ang, sp.b[0][1], sp.b[0][0], 2.6); vec(ang + Math.PI / 2, sp.b[1][1], sp.b[1][0], 2.6); }
+    // arcs d'angle
+    if (Math.abs(ang) > .02) for (const [t0, r] of [[0, L * .55], [Math.PI / 2, L * .42]]) {
+      const m = 30, pts = Array.from({ length: m + 1 }, (_, k) => P(t0 + ang * k / m, r));
+      ctx.strokeStyle = sp.b[0][1]; ctx.fillStyle = sp.b[0][1]; ctx.lineWidth = 1.6;
+      ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+      arrowHead(ctx, pts[m], [pts[m][0] - pts[m - 2][0], pts[m][1] - pts[m - 2][1]], 7);
+      const lp = P(t0 + ang / 2, r + 13); label(ctx, sp.s, lp[0], lp[1], 'center', 'italic 700 15px Cambria, serif', sp.b[0][1]);
+    }
+    // vecteur commun, sortant
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = sp.c[1]; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = sp.c[1]; ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, TAU); ctx.fill();
+    const common = ST.mode === 'euler' ? [sp.c[0] + ' (sortant)'] : [sp.c[0] + ' (sortant)'];
+    vlab(ctx, sp.c[0], cx - 20, cy + 20, sp.c[1], 16);
+    ctx.globalAlpha = 1;
+    label(ctx, `${sp.s} = ${fdeg(sp.set)}${conv ? '  (dessiné à 30°)' : ''}`, cx, H - 18, 'center', '600 12.5px system-ui', '#5f6873');
+    void common; ctx.restore();
+  });
+}
+
+/* ======================= Panneaux HTML ======================= */
+const V = c => `<span class="v">${c}</span>`;
+function relHTML() {
+  const e = eff(), s = curStep(), cs = (a, f) => `<span class="num">${f3(Math.cos(a))}</span>`, ss = a => `<span class="num">${f3(Math.sin(a))}</span>`;
+  const row = (i, st, lines) => {
+    const cls = s === i ? 'on' : s < i ? 'off' : '';
+    return `<div class="st ${cls}">${st}</div><div class="${cls} m">${lines.map(l => l[0]).join('<br>')}</div><div class="${cls} m num">${lines.map(l => l[1]).join('<br>')}</div>`;
+  };
+  const nm = (k1, x, k2, y) => `${f3(k1)} ${x} ${k2 < 0 ? '−' : '+'} ${f3(Math.abs(k2))} ${y}`;
+  let h = '<div class="rel"><div class="hd">Rotation</div><div class="hd">Expressions</div><div class="hd">Valeurs actuelles</div>';
+  if (ST.mode === 'euler') {
+    const { psi, th, phi } = e;
+    h += row(1, `1 · Rot(${V('z')}₀, ψ)`, [
+      [`${V('u')} = cos ψ ${V('x')}₀ + sin ψ ${V('y')}₀`, `${V('u')} = ${nm(Math.cos(psi), V('x') + '₀', Math.sin(psi), V('y') + '₀')}`],
+      [`${V('v')} = −sin ψ ${V('x')}₀ + cos ψ ${V('y')}₀`, `${V('v')} = ${nm(-Math.sin(psi), V('x') + '₀', Math.cos(psi), V('y') + '₀')}`]]);
+    h += row(2, `2 · Rot(${V('u')}, θ)`, [
+      [`${V('w')} = cos θ ${V('v')} + sin θ ${V('z')}₀`, `${V('w')} = ${nm(Math.cos(th), V('v'), Math.sin(th), V('z') + '₀')}`],
+      [`${V('z')}₁ = −sin θ ${V('v')} + cos θ ${V('z')}₀`, `${V('z')}₁ = ${nm(-Math.sin(th), V('v'), Math.cos(th), V('z') + '₀')}`]]);
+    h += row(3, `3 · Rot(${V('z')}₁, φ)`, [
+      [`${V('x')}₁ = cos φ ${V('u')} + sin φ ${V('w')}`, `${V('x')}₁ = ${nm(Math.cos(phi), V('u'), Math.sin(phi), V('w'))}`],
+      [`${V('y')}₁ = −sin φ ${V('u')} + cos φ ${V('w')}`, `${V('y')}₁ = ${nm(-Math.sin(phi), V('u'), Math.cos(phi), V('w'))}`]]);
+    h += '</div>';
+    h += `<div class="omega m">${V('Ω')}(R₁/R₀) = ψ̇ ${V('z')}₀ + θ̇ ${V('u')} + φ̇ ${V('z')}₁ &nbsp;&nbsp;<span style="font-family:system-ui;font-size:13px;color:var(--muted)">(somme des trois rotations élémentaires)</span></div>`;
+    h += `<div class="defs">ψ = (${V('x')}₀, ${V('u')}) <b>précession</b> · θ = (${V('z')}₀, ${V('z')}₁) <b>nutation</b> · φ = (${V('u')}, ${V('x')}₁) <b>rotation propre</b> — ${V('u')} dirige la <b>ligne des nœuds</b> D = (O, ${V('x')}₀, ${V('y')}₀) ∩ (O, ${V('x')}₁, ${V('y')}₁).</div>`;
+  } else if (ST.mode === 'cardan') {
+    const { cpsi: psi, cth: th, cphi: phi } = e;
+    h += row(1, `1 · Rot(${V('z')}₀, ψ) <span style="font-weight:500">lacet</span>`, [
+      [`${V('u')} = cos ψ ${V('x')}₀ + sin ψ ${V('y')}₀`, `${V('u')} = ${nm(Math.cos(psi), V('x') + '₀', Math.sin(psi), V('y') + '₀')}`],
+      [`${V('v')} = −sin ψ ${V('x')}₀ + cos ψ ${V('y')}₀`, `${V('v')} = ${nm(-Math.sin(psi), V('x') + '₀', Math.cos(psi), V('y') + '₀')}`]]);
+    h += row(2, `2 · Rot(${V('v')}, θ) <span style="font-weight:500">tangage</span>`, [
+      [`${V('w')} = cos θ ${V('z')}₀ + sin θ ${V('u')}`, `${V('w')} = ${nm(Math.cos(th), V('z') + '₀', Math.sin(th), V('u'))}`],
+      [`${V('x')}₁ = −sin θ ${V('z')}₀ + cos θ ${V('u')}`, `${V('x')}₁ = ${nm(-Math.sin(th), V('z') + '₀', Math.cos(th), V('u'))}`]]);
+    h += row(3, `3 · Rot(${V('x')}₁, φ) <span style="font-weight:500">roulis</span>`, [
+      [`${V('y')}₁ = cos φ ${V('v')} + sin φ ${V('w')}`, `${V('y')}₁ = ${nm(Math.cos(phi), V('v'), Math.sin(phi), V('w'))}`],
+      [`${V('z')}₁ = −sin φ ${V('v')} + cos φ ${V('w')}`, `${V('z')}₁ = ${nm(-Math.sin(phi), V('v'), Math.cos(phi), V('w'))}`]]);
+    h += '</div>';
+    h += `<div class="omega m">${V('Ω')}(R₁/R₀) = ψ̇ ${V('z')}₀ + θ̇ ${V('v')} + φ̇ ${V('x')}₁ &nbsp;&nbsp;<span style="font-family:system-ui;font-size:13px;color:var(--muted)">(lacet + tangage + roulis)</span></div>`;
+    h += `<div class="defs">ψ = (${V('x')}₀, ${V('u')}) <b>lacet</b> · θ = (${V('u')}, ${V('x')}₁) <b>tangage</b> · φ = (${V('v')}, ${V('y')}₁) <b>roulis</b> — angles de Cardan (rotations autour de 3 axes différents z, y, x). ${V('x')}₁ : axe de l'avion, ${V('y')}₁ : aile gauche. Avec ${V('z')}₀ vers le haut, θ &gt; 0 fait piquer le nez et φ &gt; 0 abaisse l'aile droite. Singularité à θ = ±90° (<b>blocage de cardan</b>).</div>`;
+  } else {
+    const { eth, ephi } = e;
+    h += row(1, `1 · Rot(${V('z')}₀, θ)`, [
+      [`${V('x')}₁ = cos θ ${V('x')}₀ + sin θ ${V('y')}₀`, `${V('x')}₁ = ${nm(Math.cos(eth), V('x') + '₀', Math.sin(eth), V('y') + '₀')}`],
+      [`${V('y')}₁ = −sin θ ${V('x')}₀ + cos θ ${V('y')}₀`, `${V('y')}₁ = ${nm(-Math.sin(eth), V('x') + '₀', Math.cos(eth), V('y') + '₀')}`]]);
+    h += row(2, `2 · Rot(${V('x')}₁, φ)`, [
+      [`${V('y')}₂ = cos φ ${V('y')}₁ + sin φ ${V('z')}₀`, `${V('y')}₂ = ${nm(Math.cos(ephi), V('y') + '₁', Math.sin(ephi), V('z') + '₀')}`],
+      [`${V('z')}₂ = −sin φ ${V('y')}₁ + cos φ ${V('z')}₀`, `${V('z')}₂ = ${nm(-Math.sin(ephi), V('y') + '₁', Math.cos(ephi), V('z') + '₀')}`]]);
+    h += '</div>';
+    h += `<div class="omega m">${V('Ω')}(F/R₀) = θ̇ ${V('z')}₀ &nbsp;·&nbsp; ${V('Ω')}(S/F) = φ̇ ${V('x')}₁ &nbsp;·&nbsp; ${V('Ω')}(S/R₀) = θ̇ ${V('z')}₀ + φ̇ ${V('x')}₁</div>`;
+    h += `<div class="defs">Fusée F : pivot d'axe (O, ${V('z')}₀) avec le châssis S₀, θ = (${V('x')}₀, ${V('x')}₁). Roue S : pivot d'axe (O, ${V('x')}₁) avec F, ${V('OG')} = l ${V('x')}₁, φ = (${V('z')}₀, ${V('z')}₂). Deux rotations suffisent : seul un angle d'Euler est « bloqué » (pas de nutation).</div>`;
+  }
+  return h;
+}
+function liveHTML() {
+  const b = bases(), e = b.e, d = ST.dot;
+  if (ST.mode === 'euler') {
+    const M = b.M3, Om = add(add(mul(Z, d.psi), mul(b.u, d.th)), mul(b.z1, d.phi));
+    return `<dl class="live"><dt>Précession ψ</dt><dd>${fdeg(e.psi)}</dd><dt>Nutation θ</dt><dd>${fdeg(e.th)}</dd><dt>Rotation propre φ</dt><dd>${fdeg(e.phi)}</dd></dl>
+    <div class="sub">Base de R₁ exprimée dans R₀</div>
+    <table class="mat"><tr><th></th><th>x₁</th><th>y₁</th><th>z₁</th></tr>
+      ${['x₀', 'y₀', 'z₀'].map((r, i) => `<tr><td>${r}</td><td>${f3(M[i][0])}</td><td>${f3(M[i][1])}</td><td>${f3(M[i][2])}</td></tr>`).join('')}</table>
+    <div class="sub">Vecteur rotation Ω(R₁/R₀)</div>
+    <dl class="live"><dt>ψ̇ , θ̇ , φ̇ (rad/s)</dt><dd>${f3(d.psi)} ; ${f3(d.th)} ; ${f3(d.phi)}</dd>
+    <dt>dans R₀ (rad/s)</dt><dd>(${f3(Om[0])} ; ${f3(Om[1])} ; ${f3(Om[2])})</dd></dl>`;
+  }
+  if (ST.mode === 'cardan') {
+    const M = b.M3, Om = add(add(mul(Z, d.psi), mul(b.v, d.th)), mul(b.x1, d.phi));
+    return `<dl class="live"><dt>Lacet ψ</dt><dd>${fdeg(e.cpsi)}</dd><dt>Tangage θ</dt><dd>${fdeg(e.cth)}</dd><dt>Roulis φ</dt><dd>${fdeg(e.cphi)}</dd></dl>
+    <div class="sub">Base de R₁ (avion) exprimée dans R₀</div>
+    <table class="mat"><tr><th></th><th>x₁</th><th>y₁</th><th>z₁</th></tr>
+      ${['x₀', 'y₀', 'z₀'].map((r, i) => `<tr><td>${r}</td><td>${f3(M[i][0])}</td><td>${f3(M[i][1])}</td><td>${f3(M[i][2])}</td></tr>`).join('')}</table>
+    <div class="sub">Vecteur rotation Ω(R₁/R₀)</div>
+    <dl class="live"><dt>ψ̇ , θ̇ , φ̇ (rad/s)</dt><dd>${f3(d.psi)} ; ${f3(d.th)} ; ${f3(d.phi)}</dd>
+    <dt>dans R₀ (rad/s)</dt><dd>(${f3(Om[0])} ; ${f3(Om[1])} ; ${f3(Om[2])})</dd></dl>`;
+  }
+  const l = 1.05, G = mul(b.x1, l);
+  return `<dl class="live"><dt>θ (fusée / châssis)</dt><dd>${fdeg(e.eth)}</dd><dt>φ (roue / fusée)</dt><dd>${fdeg(e.ephi)}</dd>
+    <dt>G dans R₀ (l = 1)</dt><dd>(${f3(G[0] / l)} ; ${f3(G[1] / l)} ; 0)</dd></dl>
+    <div class="sub">Base de R₂ exprimée dans R₀</div>
+    <table class="mat"><tr><th></th><th>x₂</th><th>y₂</th><th>z₂</th></tr>
+      ${['x₀', 'y₀', 'z₀'].map((r, i) => `<tr><td>${r}</td><td>${f3(b.M2[i][0])}</td><td>${f3(b.M2[i][1])}</td><td>${f3(b.M2[i][2])}</td></tr>`).join('')}</table>
+    <div class="sub">Vitesses</div>
+    <dl class="live"><dt>θ̇ , φ̇ (rad/s)</dt><dd>${f3(d.psi)} ; ${f3(d.phi)}</dd>
+    <dt>V(G/R₀) = l θ̇ y₁</dt><dd>${f3(d.psi)} · l</dd></dl>`;
+}
+
+/* ======================= Construction de l'interface ======================= */
+function buildUI() {
+  const M = MODES[ST.mode];
+  $('sliders').innerHTML = M.angles.map(a => `<div class="field"><div class="lab"><span><i>${a.s}</i> ${a.nm}</span><b id="l_${a.k}"></b></div>
+    <input type="range" id="r_${a.k}" min="${a.min}" max="${a.max}" step="1"></div>`).join('');
+  M.angles.forEach(a => { $('r_' + a.k).oninput = e => { ST.ang[a.k] = +e.target.value * DEG; if (ST.move && a.k === 'th') ST.th0 = ST.ang.th; ST.build = null; sync(); }; });
+  $('stages').style.gridTemplateColumns = `repeat(${M.stages.length},1fr)`;
+  $('stages').innerHTML = M.stages.map((s, i) => `<button data-i="${i}" title="${i ? 'Appliquer les rotations jusqu\'à ' + s : 'Base de départ R₀'}">${i ? i + ' · ' + s : s}</button>`).join('');
+  $('rates').innerHTML = M.rates.map(r => `<div class="field"><div class="lab"><span><i>${r.s}</i> ${r.nm}</span><b id="lr_${r.k}"></b></div>
+    <input type="range" id="rr_${r.k}" min="${r.min}" max="${r.max}" step="${r.step}" value="${ST.rate[r.k]}"></div>`).join('');
+  M.rates.forEach(r => { const f = () => { ST.rate[r.k] = +$('rr_' + r.k).value; $('lr_' + r.k).textContent = String(ST.rate[r.k]).replace('.', ',') + ' ' + r.u; }; $('rr_' + r.k).oninput = f; f(); });
+  document.querySelectorAll('.eu').forEach(el => { el.style.display = ST.mode === 'euler' ? '' : 'none'; });
+  document.querySelectorAll('.pl').forEach(el => { el.style.display = ST.mode === 'equi' ? 'none' : ''; });
+  $('bFace').textContent = 'Vue de dessus';
+  sync();
+}
+function sync() {
+  const M = MODES[ST.mode];
+  M.angles.forEach(a => { const v = ST.ang[a.k] / DEG; $('r_' + a.k).value = Math.round(v); $('l_' + a.k).textContent = Math.round(v) + '°'; });
+  document.querySelectorAll('#stages button').forEach((b, i) => b.classList.toggle('on', i === curStep()));
+  $('bMove').textContent = ST.move ? '⏸ Arrêter le mouvement' : '▶ Lancer le mouvement';
+  $('rel').innerHTML = relHTML(); $('live').innerHTML = liveHTML();
+  dirty = true;
+}
+$('stages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ST.build = null; ST.stage = +b.dataset.i; sync(); });
+$('bBuild').onclick = () => { ST.move = false; ST.dot = { psi: 0, th: 0, phi: 0 }; ST.build = { t: 0 }; ST.stage = nSteps(); sync(); };
+$('bMove').onclick = () => {
+  ST.move = !ST.move; ST.build = null; ST.stage = nSteps(); ST.tMove = 0; ST.th0 = ST.ang.th; ST.c0 = { th: ST.ang.cth, phi: ST.ang.cphi };
+  if (!ST.move) ST.dot = { psi: 0, th: 0, phi: 0 };
+  if (ST.move) $('cOmega').checked = true;
+  sync();
+};
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
+  ST.mode = r.value; ST.move = false; ST.build = null; ST.stage = nSteps(); ST.dot = { psi: 0, th: 0, phi: 0 }; camSnap(); buildUI();
+});
+['cInter', 'cNode', 'cPlanes', 'cArcs', 'cSolid', 'cOmega', 'cConv'].forEach(id => $(id).onchange = () => { dirty = true; });
+$('bFace').onclick = () => camReset(true);
+$('bIso').onclick = () => camReset(false);
+document.querySelectorAll('button.fs').forEach(b => b.addEventListener('click', () => {
+  const card = $(b.dataset.target).closest('.card');
+  if (document.fullscreenElement) document.exitFullscreen(); else if (card.requestFullscreen) card.requestFullscreen();
+}));
+document.addEventListener('fullscreenchange', () => { document.querySelectorAll('button.fs').forEach(b => { b.textContent = document.fullscreenElement ? '✕ Quitter' : '⛶ Plein écran'; }); dirty = true; });
+// souris et doigts : glisser = tourner (avec élan), clic droit ou Maj + glisser = déplacer, molette ou pincer = zoom
+const cv3 = $('v3d'), ptrs = new Map();
+let spin = null;   // vitesse de rotation mesurée pendant le glisser
+function panBy(dx, dy) {
+  const k = 2 * camDist * cam.zoom * Math.tan(FOV / 2) / Math.max(1, cv3.clientHeight), cp = Math.cos(cam.pitch);
+  const fw = [-cp * Math.sin(cam.yaw), -Math.sin(cam.pitch), -cp * Math.cos(cam.yaw)], rt = norm(cross(fw, Y)), up = cross(rt, fw);
+  cam.pan = add(cam.pan, add(mul(rt, -dx * k), mul(up, dy * k))); camGoal.pan = cam.pan.slice(); dirty3 = true;
+}
+cv3.addEventListener('pointerdown', ev => {
+  cv3.setPointerCapture(ev.pointerId); camHold();
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, pan: ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey });
+  spin = { vy: 0, vp: 0, t: performance.now(), n: 0 };
+});
+cv3.addEventListener('pointermove', ev => {
+  const p = ptrs.get(ev.pointerId); if (!p) return;
+  const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+  if (ptrs.size === 1) {
+    if (p.pan) panBy(dx, dy);
+    else {
+      const now = performance.now(), dt = Math.max(8, now - (spin ? spin.t : now)) / 1000, a = -dx * .008, b = dy * .008;
+      cam.yaw += a; cam.pitch = clamp(cam.pitch + b, -CAM_TOP, CAM_TOP);
+      spin = spin ? { vy: .5 * spin.vy + .5 * a / dt, vp: .5 * spin.vp + .5 * b / dt, t: now, n: spin.n + 1 } : { vy: 0, vp: 0, t: now, n: 0 };
+      camGoal.yaw = cam.yaw; camGoal.pitch = cam.pitch; dirty3 = true;
+    }
+  } else {
+    let q = null; for (const [id, o] of ptrs) if (id !== ev.pointerId) q = o;
+    const d0 = Math.hypot(p.x - q.x, p.y - q.y), d1 = Math.hypot(ev.clientX - q.x, ev.clientY - q.y);
+    if (d0 > 8 && d1 > 8) { cam.zoom = clamp(cam.zoom * d0 / d1, .3, 3); camGoal.zoom = cam.zoom; }
+    panBy(dx / 2, dy / 2); spin = null;
+  }
+  p.x = ev.clientX; p.y = ev.clientY;
+});
+function ptrUp(ev) {
+  const p = ptrs.get(ev.pointerId); if (!p) return;
+  ptrs.delete(ev.pointerId);
+  if (!ptrs.size && spin && spin.n > 2 && !p.pan && performance.now() - spin.t < 80)   // élan : la rotation continue un peu puis s'arrête en douceur
+    camTo({ yaw: cam.yaw + clamp(spin.vy * .15, -.7, .7), pitch: clamp(cam.pitch + clamp(spin.vp * .15, -.3, .3), -CAM_TOP, CAM_TOP) });
+  if (ptrs.size) spin = null;
+}
+cv3.addEventListener('pointerup', ptrUp);
+cv3.addEventListener('pointercancel', ptrUp);
+cv3.addEventListener('contextmenu', ev => ev.preventDefault());
+cv3.addEventListener('wheel', ev => { ev.preventDefault(); camTo({ zoom: clamp(camGoal.zoom * Math.exp(ev.deltaY * (ev.deltaMode ? 33 : 1) * .0012), .3, 3) }); }, { passive: false });
+cv3.addEventListener('dblclick', () => camReset(false));
+new ResizeObserver(() => { dirty = true; }).observe(document.body);
+
+/* ======================= Boucle ======================= */
+let last = performance.now(), panelT = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (ST.build) {
+    ST.build.t += dt / 1.6;
+    if (ST.build.t >= nSteps()) { ST.build = null; ST.stage = nSteps(); }
+    sync();
+  } else if (ST.move) {
+    ST.tMove += dt;
+    if (ST.mode === 'euler') {
+      const A = ST.ang, r = ST.rate, an = r.nut * DEG, wn = 2.2;
+      A.psi = wrapPi(A.psi + r.psi * dt); A.phi = wrapPi(A.phi + r.phi * dt);
+      A.th = Math.max(0, Math.min(Math.PI, ST.th0 + an * Math.sin(wn * ST.tMove)));
+      ST.dot = { psi: r.psi, th: an * wn * Math.cos(wn * ST.tMove), phi: r.phi };
+    } else if (ST.mode === 'cardan') {   // vol en virage : lacet continu, tangage et roulis oscillants
+      const A = ST.ang, r = ST.rate, at = r.cdt * DEG, ap = r.cdp * DEG, wt = 1.3, wp = .8, t = ST.tMove;
+      A.cpsi = wrapPi(A.cpsi + r.cps * dt);
+      A.cth = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, ST.c0.th + at * Math.sin(wt * t)));
+      A.cphi = ST.c0.phi + ap * Math.sin(wp * t);
+      ST.dot = { psi: r.cps, th: at * wt * Math.cos(wt * t), phi: ap * wp * Math.cos(wp * t) };
+    } else {
+      const A = ST.ang, r = ST.rate;
+      A.eth = wrapPi(A.eth + r.eth * dt); A.ephi = wrapPi(A.ephi + r.ephi * dt);
+      ST.dot = { psi: r.eth, th: 0, phi: r.ephi };
+    }
+    panelT += dt; dirty = true;
+    if (panelT > .1) { panelT = 0; sync(); }
+  }
+  camStep(dt);
+  if (dirty) { dirty = dirty3 = false; draw3D(); drawFig(); } else if (dirty3) { dirty3 = false; draw3D(); }
+  requestAnimationFrame(loop);
+}
+// paramètres d'URL : #cardan, #euler&s=2, #euler&move
+const hp = location.hash.slice(1).split('&');
+if (hp[0] === 'cardan') { document.querySelector(`input[value=${hp[0]}]`).checked = true; ST.mode = hp[0]; camSnap(); }
+buildUI();
+for (const kv of hp.slice(1)) { const [k, v] = kv.split('='); if (k === 'off') v.split(',').forEach(id => { $(id).checked = false; }); if (k === 's') { ST.stage = +v; sync(); } if (k === 'move') $('bMove').click(); if (k === 'conv') { $('cConv').checked = true; } }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
