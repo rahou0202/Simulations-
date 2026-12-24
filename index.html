@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulations de Sciences Industrielles</title>
-<meta name="description" content="5 simulations interactives de Sciences Industrielles : liaisons mécaniques, angles d’Euler, bielle-manivelle, bras à deux axes, SysML. À ouvrir dans le navigateur, sans rien installer.">
+<meta name="description" content="7 simulations interactives de Sciences Industrielles : liaisons mécaniques, angles d’Euler, bielle-manivelle, bras à deux axes, diagrammes SysML d’un lave-linge et d’une trottinette. À ouvrir dans le navigateur, sans rien installer.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="favicon.png">
@@ -43,11 +43,11 @@
 	<div class="gtools">
 		<div class="gchips" role="group" aria-label="Filtrer par thème">
 			<button class="gchip" type="button" data-cat="" aria-pressed="true">Toutes</button>
-			<button class="gchip" type="button" data-cat="Schématisation &amp; paramétrage" aria-pressed="false" style="--c:#0f766e"><i></i>Schématisation &amp; paramétrage</button><button class="gchip" type="button" data-cat="Cinématique" aria-pressed="false" style="--c:#b45309"><i></i>Cinématique</button>
+			<button class="gchip" type="button" data-cat="Schématisation &amp; paramétrage" aria-pressed="false" style="--c:#0f766e"><i></i>Schématisation &amp; paramétrage</button><button class="gchip" type="button" data-cat="Cinématique" aria-pressed="false" style="--c:#b45309"><i></i>Cinématique</button><button class="gchip" type="button" data-cat="Analyse fonctionnelle &amp; SysML" aria-pressed="false" style="--c:#1e40af"><i></i>Analyse fonctionnelle &amp; SysML</button>
 		</div>
 		<input class="gsearch" id="gq" type="search" placeholder="Rechercher une simulation" aria-label="Rechercher une simulation">
 	</div>
-	<p class="gcount" id="gcount" aria-live="polite">5 simulations</p>
+	<p class="gcount" id="gcount" aria-live="polite">7 simulations</p>
 	<div class="ggrid">
 		<a class="gcard" href="simulations/liaisons/liaisons.html" data-cat="Schématisation &amp; paramétrage" data-annee="SUP" style="--c:#0f766e">
 			<span class="thumb"><picture><source type="image/webp" srcset="simulations/miniatures/liaisons-600.webp 600w, simulations/miniatures/liaisons-800.webp 800w" sizes="(max-width:600px) calc(100vw - 42px), (max-width:900px) calc(50vw - 30px), (max-width:1280px) calc(33.3vw - 25px), 401px"><img src="simulations/miniatures/liaisons.jpg" alt="" fetchpriority="high" decoding="async" width="800" height="396"></picture></span>
@@ -79,6 +79,22 @@
 				<span class="cat"><i></i>Cinématique</span>
 				<h2>Bras articulé à 2 axes</h2>
 				<p>Fermeture géométrique, loi entrée-sortie et calcul inverse d&#x27;un bras à deux axes.</p>
+			</span>
+		</a>
+		<a class="gcard" href="simulations/lave-linge-sysml/lave_linge_sysml.html" data-cat="Analyse fonctionnelle &amp; SysML" data-annee="SUP" style="--c:#1e40af">
+			<span class="thumb"><picture><source type="image/webp" srcset="simulations/miniatures/lave_linge_sysml-600.webp 600w, simulations/miniatures/lave_linge_sysml-800.webp 800w" sizes="(max-width:600px) calc(100vw - 42px), (max-width:900px) calc(50vw - 30px), (max-width:1280px) calc(33.3vw - 25px), 401px"><img src="simulations/miniatures/lave_linge_sysml.jpg" alt="" loading="lazy" decoding="async" width="800" height="396"></picture></span>
+			<span class="txt">
+				<span class="cat"><i></i>Analyse fonctionnelle &amp; SysML</span>
+				<h2>Lave-linge : lecture SysML</h2>
+				<p>Diagrammes uc, bdd, req, ibd reliés à une maquette 3D du lave-linge et à ses mesures en direct.</p>
+			</span>
+		</a>
+		<a class="gcard" href="simulations/trottinette-sysml/trottinette_sysml.html" data-cat="Analyse fonctionnelle &amp; SysML" data-annee="SUP" style="--c:#1e40af">
+			<span class="thumb"><picture><source type="image/webp" srcset="simulations/miniatures/trottinette_sysml-600.webp 600w, simulations/miniatures/trottinette_sysml-800.webp 800w" sizes="(max-width:600px) calc(100vw - 42px), (max-width:900px) calc(50vw - 30px), (max-width:1280px) calc(33.3vw - 25px), 401px"><img src="simulations/miniatures/trottinette_sysml.jpg" alt="" loading="lazy" decoding="async" width="800" height="396"></picture></span>
+			<span class="txt">
+				<span class="cat"><i></i>Analyse fonctionnelle &amp; SysML</span>
+				<h2>Trottinette électrique : lecture SysML</h2>
+				<p>uc, contexte, exigences, bdd, ibd et chaînes, reliés à une trottinette en écorché et à des trajets simulés en direct.</p>
 			</span>
 		</a>
 		<a class="gcard" href="simulations/sysml-studio/sysml_studio.html" data-cat="Outils" data-annee="SUP" style="--c:#5b21b6">
