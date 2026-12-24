@@ -1,13 +1,28 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><script id="epx-avance">(function(){if(!document.prerendering||!window.MessageChannel)return;
+var R=window.requestAnimationFrame,n=0,q=[],c=new MessageChannel();c.port1.onmessage=function(){var f=q.shift();if(f)f(performance.now());};
+window.requestAnimationFrame=function(f){if(!document.prerendering||n>3)return R.call(window,f);n++;q.push(f);c.port2.postMessage(0);return 0;};
+addEventListener('load',function(){document.documentElement.offsetHeight;});})();</script>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SysML Studio</title>
-  <meta name="description" content="Un éditeur de diagrammes SysML : cas d&#x27;utilisation, exigences, blocs et blocs internes, à dessiner et à exporter en image. — SI LAB, Pr. RAHHOU AYOUB">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon.ico" sizes="48x48">
-<link rel="apple-touch-icon" href="favicon.png">
+  <title>SysML Studio · EasyPrepa</title>
+<link rel="canonical" href="https://easyprepa.net/wp-content/themes/easyprepa/simulations/sysml-studio/sysml_studio.html">
+<meta property="og:site_name" content="EasyPrepa">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://easyprepa.net/wp-content/themes/easyprepa/simulations/sysml-studio/sysml_studio.html">
+<meta property="og:title" content="SysML Studio">
+<meta property="og:description" content="Un éditeur de diagrammes SysML : cas d&#x27;utilisation, exigences, blocs et blocs internes, à dessiner et à exporter en image.">
+<meta property="og:image" content="https://easyprepa.net/wp-content/themes/easyprepa/simulations/miniatures/sysml_studio.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="396">
+<meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="Un éditeur de diagrammes SysML : cas d&#x27;utilisation, exigences, blocs et blocs internes, à dessiner et à exporter en image. — EasyPrepa, Pr. RAHHOU AYOUB">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../favicon.png">
   <style>
 :root {
   --bg: #f3f1ec;
@@ -256,24 +271,32 @@ select.inp { padding: 4px 5px; }
 }
 
 </style>
+<style id="epx-style">
+/* Bandeau EasyPrepa ajouté à la simulation ; police des titres du site, pour les appareils sans Bahnschrift */
+@font-face{font-family:"Barlow Semi Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(../../assets/fonts/BarlowSemiCondensed-600-latin.woff2) format("woff2")}
+body>header{justify-content:flex-start!important;background-image:linear-gradient(90deg,#F41727 0 50%,#0FAFF1 50% 100%);background-size:100% 3px;background-repeat:no-repeat;background-position:top left}
+body>header h1{color:#061D37}
+.epx{display:inline-flex;align-items:center;gap:10px;flex:none;margin-right:8px}
+.epx a{text-decoration:none}
+.epx-logo{display:inline-flex;line-height:0;border-radius:6px}
+.epx-logo img{height:36px;width:52px;display:block;margin:-4px 0;filter:brightness(1.02)}  /* plus grand sans élargir le bandeau */
+.epx-back{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px 0 9px;border:1px solid #E5ECF3;border-radius:8px;background:#fff;color:#061D37;font:600 13px/1 system-ui,"Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap;transition:border-color .15s,background .15s}
+.epx-back:hover{border-color:#061D37;background:#F6F9FC}
+.epx-back:focus-visible,.epx-logo:focus-visible{outline:2px solid #0FAFF1;outline-offset:2px}
+.epx-back svg{width:14px;height:14px;flex:none}
+.epx-sep{width:1px;height:24px;background:#E5ECF3}
+@media (max-width:700px){.epx-back b{display:none}.epx-back{padding:0 8px}}
+/* Bandeau déjà plein (ex. Correction des systèmes asservis) : flèche seule, puis sans logo */
+.epx-c1 .epx-back b{display:none}.epx-c1 .epx-back{padding:0 8px}
+.epx-c2 .epx-logo,.epx-c2 .epx-sep{display:none}
+@media print{.epx{display:none}}
+</style>
 <style id="epx-theme">
 :root{--bg:#F0F4F8;--line:#E0E8F0;--line-strong:#C6D3E0;--text:#061D37;--muted:#56667A;--accent:#0874BF;--accent-strong:#065E9B;--accent-soft:#EAF7FE;--accent-line:#A9DCF6;--hover:#F3F7FA}
 </style>
-<style id="simnav-style">
-.simnav{display:flex;align-items:center;gap:3px}
-.simnav a{padding:6px 11px;border-radius:8px;color:#56667A;font:600 13px/1 system-ui,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none;white-space:nowrap}
-.simnav a:hover{background:#F0F4F8;color:#061D37}
-.simnav a[aria-current]{background:#E6F5FD;color:#0874BF}
-.simnav a:focus-visible{outline:2px solid #0FAFF1;outline-offset:1px}
-@media print{.simnav{display:none!important}}
-body>.simnav{padding:5px 10px;background:#fff;border-bottom:1px solid var(--line);min-width:0;overflow-x:auto}
-body{grid-template-rows:auto auto 1fr 28px}
-@media (max-width:820px){body{grid-template-rows:auto auto auto auto}}
-</style>
 </head>
 <body>
-  <nav class="simnav" aria-label="Simulations"><a href="index.html">Liaisons mécaniques</a><a href="bielle-manivelle.html">Bielle-manivelle</a><a href="bras-2-axes.html">Bras 2 axes</a><a href="angles-euler.html">Angles d'Euler</a><a href="sysml-studio.html" aria-current="page">SysML Studio</a></nav>
-  <header class="topbar">
+  <header class="topbar"><span class="epx"><a class="epx-logo" href="https://easyprepa.net/" aria-label="Accueil EasyPrepa" title="Accueil EasyPrepa"><img src="../../assets/img/logo.webp" alt="EasyPrepa" width="52" height="36"></a><a class="epx-back" href="../../index.html" title="Revenir à la liste des simulations"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><b>Toutes les simulations</b></a><span class="epx-sep" aria-hidden="true"></span></span>
     <div class="brand">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
         <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#e2c372"/></linearGradient></defs>
@@ -2809,5 +2832,12 @@ function syncToggles() {
 })();
 
 </script>
+<script id="epx-fit">(function(){var h=document.querySelector('body>header'),e=h&&h.querySelector('.epx');if(!e)return;
+var busy=false,base;function plein(){return h.offsetHeight>base+2||h.scrollWidth>h.clientWidth+1;}
+function fit(){if(busy)return;busy=true;h.classList.remove('epx-c1','epx-c2');if(innerWidth>700){e.style.display='none';base=h.offsetHeight;e.style.display='';
+if(plein()){h.classList.add('epx-c1');if(plein())h.classList.add('epx-c2');}}busy=false;}
+fit();addEventListener('load',fit);addEventListener('resize',fit);
+if(window.MutationObserver)new MutationObserver(function(){requestAnimationFrame(fit);}).observe(h,{childList:true,subtree:true,characterData:true});})();</script>
+<script type="speculationrules">{"prerender":[{"source":"document","where":{"selector_matches":".epx a"},"eagerness":"moderate"}]}</script>
 </body>
 </html>
