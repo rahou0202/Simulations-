@@ -3,37 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulations de SI pour la prépa · EasyPrepa</title>
+<title>Simulations de Sciences Industrielles</title>
 <meta name="description" content="5 simulations interactives de Sciences Industrielles : liaisons mécaniques, angles d’Euler, bielle-manivelle, bras à deux axes, SysML. À ouvrir dans le navigateur, sans rien installer.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="preload" href="assets/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<style>.copy{border-top:0}</style>
 </head>
 <body>
 <a class="skip-link screen-reader-text" href="#contenu">Aller au contenu</a>
 
 <header class="hdr">
 	<div class="w">
-		<a class="logo" href="https://easyprepa.net/" aria-label="Accueil EasyPrepa"><img src="assets/img/logo.webp" alt="EasyPrepa" height="56" width="81"></a>
-		<nav class="nav" id="nav" aria-label="Navigation principale">
-			<a href="https://easyprepa.net/">Accueil</a>
-			<div class="dd">
-				<button type="button" aria-expanded="false">Concours <svg class="caret" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
-				<div class="dd-menu dd-cc" hidden><a href="https://easyprepa.net/concours/cnc/"><strong>CNC</strong><span>Concours National Commun</span></a><a href="https://easyprepa.net/concours/css/"><strong>CSS</strong><span>Concours Centrale-Supélec</span></a><a href="https://easyprepa.net/concours/ccp/"><strong>CCP</strong><span>Concours Commun INP</span></a><a href="https://easyprepa.net/concours/mines-ponts/"><strong>Mines-Ponts</strong><span>Concours Commun Mines-Ponts</span></a><a href="https://easyprepa.net/concours/banque-pt/"><strong>Banque PT</strong><span>Épreuves A, B et C</span></a><a href="https://easyprepa.net/concours/e3a/"><strong>E3A</strong><span>E3A-Polytech</span></a><a href="https://easyprepa.net/concours/ats/"><strong>ATS</strong><span>Concours ATS Génie civil et Ingénierie industrielle</span></a><a href="https://easyprepa.net/concours/">Tous les concours</a></div>
-			</div>
-			<a href="index.html" class="on" aria-current="page">Simulations</a>
-			<a href="https://easyprepa.net/a-propos/">À propos</a>
-		</nav>
-		<button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="mnav" data-open="Menu" data-close="Fermer">Menu</button>
-	</div>
-	<div class="mnav" id="mnav" hidden>
-		<div class="w">
-			<div class="grp"><a href="https://easyprepa.net/">Accueil</a></div>
-			<div class="grp"><span class="eyebrow">Concours</span><a href="https://easyprepa.net/concours/cnc/">CNC</a><a href="https://easyprepa.net/concours/css/">CSS</a><a href="https://easyprepa.net/concours/ccp/">CCP</a><a href="https://easyprepa.net/concours/mines-ponts/">Mines-Ponts</a><a href="https://easyprepa.net/concours/banque-pt/">Banque PT</a><a href="https://easyprepa.net/concours/e3a/">E3A</a><a href="https://easyprepa.net/concours/ats/">ATS</a><a href="https://easyprepa.net/concours/">Tous les concours</a></div>
-			<div class="grp"><a href="index.html" class="on" aria-current="page">Simulations</a><a href="https://easyprepa.net/a-propos/">À propos</a></div>
-		</div>
+		<a class="logo" href="index.html" aria-label="Simulations"><img src="assets/img/logo.webp" alt="EasyPrepa" height="56" width="81"></a>
 	</div>
 </header>
 
@@ -45,7 +29,6 @@
 		<i></i>
 	</div>
 	<div class="w">
-		<nav class="crumbs" aria-label="Fil d’Ariane"><a href="https://easyprepa.net/">Accueil</a><span aria-hidden="true">/</span><span>Simulations</span></nav>
 		<h1>Simulations</h1>
 		<p>Des interfaces interactives pour régler les paramètres, voir le résultat et relier le modèle au cours. Elles s’ouvrent dans le navigateur, sans rien installer.</p>
 		<div class="notabs"></div>
@@ -112,12 +95,6 @@
 </main>
 
 <footer class="ftr">
-	<div class="w">
-		<div><a class="logo" href="https://easyprepa.net/" aria-label="Accueil EasyPrepa"><img src="assets/img/logo.webp" alt="EasyPrepa" height="64" width="93"></a><p>Sujets des concours et simulations interactives en Sciences Industrielles pour les classes préparatoires.</p></div>
-		<div><h4>Concours</h4><nav aria-label="Concours"><a href="https://easyprepa.net/concours/cnc/">CNC</a><a href="https://easyprepa.net/concours/css/">CSS</a><a href="https://easyprepa.net/concours/ccp/">CCP</a><a href="https://easyprepa.net/concours/mines-ponts/">Mines-Ponts</a></nav></div>
-		<div><h4 aria-hidden="true">&nbsp;</h4><nav aria-label="Autres concours"><a href="https://easyprepa.net/concours/banque-pt/">Banque PT</a><a href="https://easyprepa.net/concours/e3a/">E3A</a><a href="https://easyprepa.net/concours/ats/">ATS</a><a href="https://easyprepa.net/concours/">Tous les concours</a></nav></div>
-		<div><h4>EasyPrepa</h4><nav aria-label="EasyPrepa"><a href="index.html">Simulations</a><a href="https://easyprepa.net/a-propos/">À propos</a><a href="https://easyprepa.net/a-propos/#contact">Contact</a></nav></div>
-	</div>
 	<div class="copy"><div class="w lic">
 		<span><strong>Interfaces et ressources pédagogiques EasyPrepa</strong> © 2026 Pr. RAHHOU AYOUB</span>
 		<span>Sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" rel="license noopener" target="_blank">CC BY-NC-SA 4.0 International</a>
@@ -128,7 +105,7 @@
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10.5"/><path d="M16.6 12a4.6 4.6 0 1 1-1.4-3.3M15.8 6.1v2.9h-2.9"/></svg>
 			</span>
 		</span>
-		<small>Sauf mention contraire. Les photos d’objets réels restent la propriété de leurs auteurs. Les sujets de concours et leurs corrigés restent la propriété de leurs auteurs.</small>
+		<small>Sauf mention contraire. Les photos d’objets réels restent la propriété de leurs auteurs.</small>
 	</div></div>
 </footer>
 

@@ -1,6 +1,6 @@
 # Simulations de Sciences Industrielles
 
-Cinq simulations interactives, présentées comme sur [EasyPrepa](https://easyprepa.net/simulations/) :
+Cinq simulations interactives, à ouvrir dans le navigateur :
 
 - **Liaisons mécaniques** : Les liaisons normalisées : mouvements permis, degrés de liberté, symboles et torseurs.
 - **Angles d'Euler** : Les trois rotations successives ψ, θ, φ, les bases intermédiaires et les figures planes.
