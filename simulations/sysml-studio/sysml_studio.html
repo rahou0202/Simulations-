@@ -294,6 +294,9 @@ body>header h1{color:#061D37}
 <style id="epx-theme">
 :root{--bg:#F0F4F8;--line:#E0E8F0;--line-strong:#C6D3E0;--text:#061D37;--muted:#56667A;--accent:#0874BF;--accent-strong:#065E9B;--accent-soft:#EAF7FE;--accent-line:#A9DCF6;--hover:#F3F7FA}
 </style>
+<style id="epx-theme">
+:root{--bg:#F0F4F8;--line:#E0E8F0;--line-strong:#C6D3E0;--text:#061D37;--muted:#56667A;--accent:#0874BF;--accent-strong:#065E9B;--accent-soft:#EAF7FE;--accent-line:#A9DCF6;--hover:#F3F7FA}
+</style>
 </head>
 <body>
   <header class="topbar"><span class="epx"><a class="epx-logo" href="../../index.html" aria-label="Toutes les simulations" title="Toutes les simulations"><img src="../../assets/img/logo.webp" alt="EasyPrepa" width="52" height="36"></a><a class="epx-back" href="../../index.html" title="Revenir à la liste des simulations"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><b>Toutes les simulations</b></a><span class="epx-sep" aria-hidden="true"></span></span>
@@ -453,6 +456,7 @@ const KINDS = {
   reference:       { label: 'Reference Property', shape: 'rect',    w: 170, h: 64,  stereo: 'reference',      showStereo: false, base: 'ref', typed: true, dashed: true },
   port:            { label: 'Port',               shape: 'port',    w: 16,  h: 16,  stereo: 'proxy',          showStereo: false, base: 'p', typed: true },
   note:            { label: 'Comment',            shape: 'note',    w: 170, h: 64,  stereo: 'comment',        showStereo: false, base: 'Comment' },
+  line:            { label: 'Line',               shape: 'line' }, /* a point on a relationship, see endAt() */
 };
 
 const COMP_HINTS = {
@@ -490,7 +494,7 @@ const RELS = {
   copy:                { label: 'Copy',                 dash: true, end: 'open', stereo: 'copy', hint: 'Drag from the copy to the original requirement.' },
   connector:           { label: 'Connector',            ends: true, hint: 'Drag between two parts or ports.' },
   itemFlow:            { label: 'Item Flow',            mid: 'flow', hint: 'Drag from the source to the destination; the label is the conveyed item.' },
-  anchor:              { label: 'Comment Link',         dash: true, light: true, hint: 'Drag from a comment to the element it annotates.' },
+  anchor:              { label: 'Comment Link',         dash: true, light: true, hint: 'Drag from the comment to the element or the line it annotates.' },
 };
 
 const PALETTE = {
@@ -500,8 +504,8 @@ const PALETTE = {
          relations: ['containment', 'deriveReqt', 'refine', 'satisfy', 'verify'] },
   bdd: { elements: ['block', 'systemContext', 'valueType'],
          relations: ['composition', 'aggregation', 'association', 'generalization'] },
-  ibd: { elements: ['part', 'port'],
-         relations: ['connector', 'itemFlow'] },
+  ibd: { elements: ['part', 'port', 'note'],
+         relations: ['connector', 'itemFlow', 'anchor'] },
 };
 
 const NOTE_STYLE = { fill: '#fffff4', fill2: '#fff4c2', stroke: '#9a9070', radius: 0 };
@@ -625,6 +629,38 @@ function compsOf(n) {
 }
 
 function byId(d, id) { return d.nodes.find(n => n.id === id); }
+
+/* What a relationship end is attached to: an element or, for a comment link, a point on another
+ * relationship. That point is stored as a fraction t of the line's length, so it follows the line. */
+function lineOf(d, id) { return d.edges.find(e => e.id === id && e.kind !== 'anchor'); }
+function endAt(d, id, an) {
+  const n = byId(d, id);
+  if (n) return n;
+  const e = lineOf(d, id), pts = e && edgePoints(e, d);
+  if (!pts) return null;
+  const t = an && an.t != null ? an.t : 0.5, p = polyMid(pts, t);
+  return { id, kind: 'line', name: e.name || RELS[e.kind].label, t, x: p.x, y: p.y, w: 0, h: 0 };
+}
+/* the point of relationship e closest to p */
+function lineNear(d, e, p) {
+  const pts = edgePoints(e, d);
+  let tot = 0, best = Infinity, at = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
+    const u = l ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (l * l), 0, 1) : 0;
+    const gap = Math.hypot(a.x + dx * u - p.x, a.y + dy * u - p.y);
+    if (gap < best) { best = gap; at = tot + l * u; }
+    tot += l;
+  }
+  return { ...endAt(d, e.id, { t: tot ? Math.round(at / tot * 1000) / 1000 : 0.5 }), gap: best };
+}
+/* drops the relationships whose element or line is gone */
+function pruneEdges(d) {
+  for (let n = -1; n !== d.edges.length;) {
+    n = d.edges.length;
+    d.edges = d.edges.filter(e => [e.source, e.target].every(id => byId(d, id) || lineOf(d, id)));
+  }
+}
 
 /* ---------- layout ---------- */
 
@@ -906,22 +942,23 @@ function orthoAnchored(a, b, sa, ta) {
 }
 
 function edgePoints(e, d) {
-  const a = byId(d, e.source), b = byId(d, e.target);
+  const a = endAt(d, e.source, e.anchorS), b = endAt(d, e.target, e.anchorT);
   if (!a || !b) return null;
-  const sa = a.kind !== 'port' && e.anchorS, ta = b.kind !== 'port' && e.anchorT;
+  const fixed = n => n.kind === 'port' || n.kind === 'line';
+  const sa = !fixed(a) && e.anchorS, ta = !fixed(b) && e.anchorT;
   if (e.route === 'ortho') return sa || ta ? orthoAnchored(a, b, sa, ta) : orthoPoints(a, b);
   const pa = sa ? anchorRef(a, sa) : center(a), pb = ta ? anchorRef(b, ta) : center(b);
   return [clipTo(a, sa ? pa : pb), clipTo(b, ta ? pb : pa)];
 }
 
-function polyMid(pts) {
+function polyMid(pts, f = 0.5) {
   const seg = [];
   let tot = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
     seg.push(l); tot += l;
   }
-  let h = tot / 2;
+  let h = tot * f;
   for (let i = 0; i < seg.length; i++) {
     if (h <= seg[i] || i === seg.length - 1) {
       const a = pts[i], b = pts[i + 1], t = seg[i] ? Math.min(1, h / seg[i]) : 0;
@@ -1567,7 +1604,7 @@ function renderOverlay(d, v) {
   }
   const endDrag = dr && dr.type === 'edgeEnd' ? dr : null;
   if (endDrag && endDrag.target && ui.pointer) {
-    const c = center(nodeById(endDrag.key === 'source' ? endDrag.e.target : endDrag.e.source));
+    const c = center(otherEnd(endDrag));
     s += `<path d="M${R(c.x)} ${R(c.y)}L${R(ui.pointer.x)} ${R(ui.pointer.y)}" stroke="#2b6cb0" stroke-width="${1.5 * sc}" stroke-dasharray="${6 * sc} ${4 * sc}" fill="none" pointer-events="none"/>`;
   }
   if (ui.hover && (src || endDrag)) {
@@ -1675,7 +1712,7 @@ function nextReqId() {
 }
 
 function relCheck(kind, a, b) {
-  if (a === b) return 'Pick two different elements.';
+  if (a.id === b.id) return 'Pick two different elements.';
   const isNote = n => n.kind === 'note', isReq = n => n.kind === 'requirement';
   if (kind === 'anchor') return isNote(a) || isNote(b) ? null : 'A comment link must start or end on a comment.';
   if (isNote(a) || isNote(b)) return 'Use a Comment Link to attach a comment.';
@@ -1692,7 +1729,9 @@ function createEdge(kind, a, b) {
   const err = relCheck(kind, a, b);
   if (err) { updateStatus(err, 'error'); return false; }
   const d = cur();
-  const e = { id: uid(), kind, source: a.id, target: b.id, name: '', route: d.route || 'straight', style: {} };
+  const e = { id: uid(), kind, source: a.id, target: b.id, name: '', route: kind === 'anchor' ? 'straight' : d.route || 'straight', style: {} };
+  if (a.kind === 'line') e.anchorS = { t: a.t };
+  if (b.kind === 'line') e.anchorT = { t: b.t };
   d.edges.push(e);
   ui.selEdge = e.id; ui.sel.clear();
   commit(); toolDone(); renderPanel(); render();
@@ -1714,6 +1753,12 @@ function edgeAtClient(x, y) {
   const el = document.elementFromPoint(x, y);
   const g = el && el.closest && el.closest('[data-eid]');
   return g ? edgeById(g.dataset.eid) : null;
+}
+
+/* what the relationship tool can attach to under the pointer: an element or, for a comment link, a line */
+function linkTarget(ev) {
+  const e = ui.toolKind === 'anchor' && edgeAtClient(ev.clientX, ev.clientY);
+  return e && e.kind !== 'anchor' ? lineNear(cur(), e, toWorld(ev)) : nodeAtClient(ev.clientX, ev.clientY);
 }
 
 function computeMoveSet(primary) {
@@ -1753,7 +1798,7 @@ svg.addEventListener('pointerdown', ev => {
   const he = t.closest && t.closest('[data-edge-end]');
   if (he && ui.tool === 'select') {
     const e = edgeById(ui.selEdge), isS = he.dataset.edgeEnd === 's', key = isS ? 'source' : 'target', ak = isS ? 'anchorS' : 'anchorT';
-    ui.drag = { type: 'edgeEnd', e, key, ak, node: nodeById(e[key]), a0: e[ak], p0: p, moved: false, target: null };
+    ui.drag = { type: 'edgeEnd', e, key, ak, node: endAt(cur(), e[key], e[ak]), a0: e[ak], p0: p, moved: false, target: null };
     return;
   }
   const ng = t.closest && t.closest('[data-nid]'), eg = t.closest && t.closest('[data-eid]');
@@ -1762,14 +1807,15 @@ svg.addEventListener('pointerdown', ev => {
   if (ui.tool === 'element') { placeElement(ui.toolKind, p, hit || nodeAtClient(ev.clientX, ev.clientY)); return; }
 
   if (ui.tool === 'relation') {
+    const end = linkTarget(ev);
     if (ui.pending) {
       const src = ui.pending;
       ui.pending = null; ui.hover = null;
-      if (hit) createEdge(ui.toolKind, src, hit);
+      if (end) createEdge(ui.toolKind, src, end);
       updateStatus(); render();
       return;
     }
-    if (hit) { ui.drag = { type: 'connect', src: hit, p0: p }; render(); }
+    if (end) { ui.drag = { type: 'connect', src: end, p0: p }; render(); }
     else updateStatus('Start on a source element.', 'error');
     return;
   }
@@ -1850,7 +1896,8 @@ svg.addEventListener('pointermove', ev => {
       dr.moved = true;
       dr.target = reattachTarget(ev, dr, p);
       ui.hover = dr.target ? { node: dr.target, ok: !endCheck(dr, dr.target) } : null;
-      if (!dr.target && dr.node.kind !== 'port') dr.e[dr.ak] = anchorAt(dr.node, p) || dr.e[dr.ak];
+      if (!dr.target && dr.node.kind === 'line') dr.e[dr.ak] = { t: lineNear(cur(), edgeById(dr.node.id), p).t };
+      else if (!dr.target && dr.node.kind !== 'port') dr.e[dr.ak] = anchorAt(dr.node, p) || dr.e[dr.ak];
       render();
       break;
     }
@@ -1858,24 +1905,28 @@ svg.addEventListener('pointermove', ev => {
 });
 
 function updateHover(ev, src) {
-  const n = nodeAtClient(ev.clientX, ev.clientY);
-  ui.hover = n && n !== src ? { node: n, ok: !relCheck(ui.toolKind, src, n) } : null;
+  const n = linkTarget(ev);
+  ui.hover = n && n.id !== src.id ? { node: n, ok: !relCheck(ui.toolKind, src, n) } : null;
 }
 
 /* the other element a dragged line end is over, if any; close to its own element it just slides */
 function reattachTarget(ev, dr, p) {
   const n = dr.node, m = 16 / view().k;
-  if (p.x >= n.x - m && p.x <= n.x + n.w + m && p.y >= n.y - m && p.y <= n.y + clipHeight(n) + m) return null;
+  if (n.kind === 'line') { if (lineNear(cur(), edgeById(n.id), p).gap <= m) return null; }
+  else if (p.x >= n.x - m && p.x <= n.x + n.w + m && p.y >= n.y - m && p.y <= n.y + clipHeight(n) + m) return null;
   for (const el of document.elementsFromPoint(ev.clientX, ev.clientY)) {
     const g = el.closest && el.closest('[data-nid]');
     if (g) return nodeById(g.dataset.nid);
+    const l = dr.e.kind === 'anchor' && el.closest && el.closest('[data-eid]'), e = l && edgeById(l.dataset.eid);
+    if (e && e.kind !== 'anchor') return lineNear(cur(), e, p);
   }
   return null;
 }
 
+function otherEnd({ e, key }) { return key === 'source' ? endAt(cur(), e.target, e.anchorT) : endAt(cur(), e.source, e.anchorS); }
+
 function endCheck(dr, n) {
-  const { e, key } = dr;
-  return key === 'source' ? relCheck(e.kind, n, nodeById(e.target)) : relCheck(e.kind, nodeById(e.source), n);
+  return dr.key === 'source' ? relCheck(dr.e.kind, n, otherEnd(dr)) : relCheck(dr.e.kind, otherEnd(dr), n);
 }
 
 svg.addEventListener('pointerup', ev => {
@@ -1892,10 +1943,10 @@ svg.addEventListener('pointerup', ev => {
       startEdit(dr.target);
       break;
     case 'connect': {
-      const tgt = nodeAtClient(ev.clientX, ev.clientY);
+      const tgt = linkTarget(ev);
       ui.hover = null;
-      if (tgt && tgt !== dr.src) createEdge(ui.toolKind, dr.src, tgt);
-      else if (tgt === dr.src) { ui.pending = dr.src; updateStatus(); }
+      if (tgt && tgt.id !== dr.src.id) createEdge(ui.toolKind, dr.src, tgt);
+      else if (tgt) { ui.pending = dr.src; updateStatus(); }
       render();
       break;
     }
@@ -1905,7 +1956,7 @@ svg.addEventListener('pointerup', ev => {
         const err = endCheck(dr, dr.target);
         if (err) { dr.e[dr.ak] = dr.a0; updateStatus(err, 'error'); render(); break; }
         dr.e[dr.key] = dr.target.id;
-        dr.e[dr.ak] = dr.target.kind === 'port' ? undefined : anchorAt(dr.target, toWorld(ev)) || undefined;
+        dr.e[dr.ak] = dr.target.kind === 'port' ? undefined : dr.target.kind === 'line' ? { t: dr.target.t } : anchorAt(dr.target, toWorld(ev)) || undefined;
       }
       if (dr.moved) { commit(); renderPanel(); }
       render();
@@ -2054,12 +2105,13 @@ function deleteSelection() {
   const d = cur();
   if (ui.selEdge) {
     d.edges = d.edges.filter(e => e.id !== ui.selEdge);
+    pruneEdges(d);
     ui.selEdge = null;
   } else if (ui.sel.size) {
     const del = new Set(ui.sel);
     for (const n of d.nodes) if (n.kind === 'port' && del.has(n.parent)) del.add(n.id);
     d.nodes = d.nodes.filter(n => !del.has(n.id));
-    d.edges = d.edges.filter(e => !del.has(e.source) && !del.has(e.target));
+    pruneEdges(d);
     ui.sel.clear();
   } else return;
   commit(); renderPanel(); render();
@@ -2070,14 +2122,16 @@ function copySelection() {
   for (const n of d.nodes) if (n.kind === 'port' && ids.has(n.parent)) ids.add(n.id);
   const nodes = d.nodes.filter(n => ids.has(n.id) && (n.kind !== 'port' || ids.has(n.parent)));
   const nid = new Set(nodes.map(n => n.id));
-  const edges = d.edges.filter(e => nid.has(e.source) && nid.has(e.target));
+  const inside = e => nid.has(e.source) && nid.has(e.target);
+  for (const e of d.edges.filter(inside)) nid.add(e.id); /* comment links may end on a copied line */
+  const edges = d.edges.filter(inside);
   return nodes.length ? clone({ nodes, edges }) : null;
 }
 
 function pasteData(data, offset = 24) {
   if (!data) return;
   const d = cur(), map = {}, added = [];
-  for (const n of data.nodes) map[n.id] = uid();
+  for (const x of [...data.nodes, ...data.edges]) map[x.id] = uid();
   for (const n of data.nodes) {
     const c = clone(n);
     c.id = map[n.id];
@@ -2085,7 +2139,7 @@ function pasteData(data, offset = 24) {
     else { c.x += offset; c.y += offset; added.push(c.id); }
     d.nodes.push(c);
   }
-  for (const e of data.edges) d.edges.push({ ...clone(e), id: uid(), source: map[e.source], target: map[e.target] });
+  for (const e of data.edges) d.edges.push({ ...clone(e), id: map[e.id], source: map[e.source], target: map[e.target] });
   ui.sel = new Set(added); ui.selEdge = null;
   commit(); renderPanel(); render();
 }
@@ -2150,6 +2204,7 @@ function reverseEdge(e) {
   [e.multS, e.multT] = [e.multT, e.multS];
   [e.roleS, e.roleT] = [e.roleT, e.roleS];
   [e.anchorS, e.anchorT] = [e.anchorT, e.anchorS];
+  for (const c of cur().edges) for (const [end, ak] of [['source', 'anchorS'], ['target', 'anchorT']]) if (c[end] === e.id && c[ak]) c[ak] = { t: 1 - c[ak].t };
   commit(); renderPanel(); render();
 }
 
@@ -2189,9 +2244,9 @@ function switchDiagram(id) {
 function duplicateDiagram(d) {
   const c = clone(d), map = {};
   c.id = uid(); c.name = d.name + ' (copy)';
-  for (const n of c.nodes) { map[n.id] = uid(); }
+  for (const x of [...c.nodes, ...c.edges]) map[x.id] = uid();
   for (const n of c.nodes) { n.id = map[n.id]; if (n.parent) n.parent = map[n.parent]; }
-  for (const e of c.edges) { e.id = uid(); e.source = map[e.source]; e.target = map[e.target]; }
+  for (const e of c.edges) { e.id = map[e.id]; e.source = map[e.source]; e.target = map[e.target]; }
   project.diagrams.splice(project.diagrams.indexOf(d) + 1, 0, c);
   commit(); switchDiagram(c.id);
 }
@@ -2433,7 +2488,7 @@ function nodePanel(box, n) {
   const d = cur(), rels = d.edges.filter(e => e.source === n.id || e.target === n.id);
   if (!rels.length) s.append(mk('p', { class: 'muted', text: 'Not connected yet. Pick a relationship in the palette and drag from this element.' }));
   for (const e of rels) {
-    const other = nodeById(e.source === n.id ? e.target : e.source);
+    const other = e.source === n.id ? endAt(d, e.target, e.anchorT) : endAt(d, e.source, e.anchorS);
     s.append(mk('button', { class: 'link-row', onclick: () => { ui.sel.clear(); ui.selEdge = e.id; renderPanel(); render(); } },
       mk('span', { class: 'tag', text: RELS[e.kind].label }),
       mk('span', { text: (e.source === n.id ? '→ ' : '← ') + (other ? (other.name || KINDS[other.kind].label) : '?') })));
@@ -2503,12 +2558,12 @@ function multiPanel(box, nodes) {
 function edgePanel(box, e) {
   const d = cur(), rel = RELS[e.kind], th = themeOf(d);
   let s = sec(box, 'General');
-  const kinds = [...new Set([...PALETTE[d.type].relations, e.kind])];
+  const kinds = e.kind === 'anchor' ? ['anchor'] : [...new Set([...PALETTE[d.type].relations, e.kind])].filter(k => k !== 'anchor');
   s.append(fSelect('Type', e.kind, kinds.map(k => [k, RELS[k].label]), v => { e.kind = v; }, renderPanel));
   s.append(fText(e.kind === 'itemFlow' ? 'Item' : 'Name', e.name, v => { e.name = v; }, { ph: e.kind === 'itemFlow' ? 'conveyed item, e.g. torque' : '' }));
   if (rel.stereo) s.append(fCheck(`Show «${rel.stereo}»`, e.showStereo !== false, v => { e.showStereo = v; }));
   if (rel.ends && !rel.end) s.append(fCheck('Navigable (arrow at target)', !!e.navigable, v => { e.navigable = v; }));
-  const a = nodeById(e.source), b = nodeById(e.target);
+  const a = endAt(d, e.source, e.anchorS), b = endAt(d, e.target, e.anchorT);
   s.append(mk('p', { class: 'muted', text: `From “${a ? a.name || KINDS[a.kind].label : '?'}” to “${b ? b.name || KINDS[b.kind].label : '?'}”` }));
 
   if (rel.ends) {
@@ -2549,7 +2604,7 @@ function diagramPanel(box, d) {
   s.append(fSelect('New lines', d.route || 'straight', [['straight', 'Straight'], ['ortho', 'Orthogonal']], v => { d.route = v; }));
   s.append(btnRow(
     btn('All lines straight', () => { d.edges.forEach(e => { e.route = 'straight'; }); commit(); render(); }),
-    btn('All orthogonal', () => { d.edges.forEach(e => { e.route = 'ortho'; }); commit(); render(); })));
+    btn('All orthogonal', () => { d.edges.forEach(e => { if (e.kind !== 'anchor') e.route = 'ortho'; }); commit(); render(); })));
   s.append(btnRow(btn('Clear all custom styles', () => {
     if (!confirm('Remove every custom color/style in this diagram and use the theme only?')) return;
     d.nodes.forEach(n => { n.style = {}; }); d.edges.forEach(e => { e.style = {}; }); d.kindStyles = {};
